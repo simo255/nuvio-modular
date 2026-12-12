@@ -203,6 +203,27 @@ class HomeSmoothnessStartupTest {
     }
 
     @Test
+    fun `cold start skips unreadable snapshot rows and keeps valid neighbors`() = runBlocking {
+        val tempDir = Files.createTempDirectory("cw_cache_upgrade").toFile()
+        try {
+            val context = mockk<Context> { every { filesDir } returns tempDir }
+            val profile = mockk<ProfileManager> { every { activeProfileId } returns MutableStateFlow(1) }
+            val dir = File(tempDir, "cw_enrichment").apply { mkdirs() }
+            val rows = """[null,{},{"a":"old"},{"contentId":"valid","contentType":"series","name":"Show","videoId":"valid:1:2","genres":[]}]"""
+            File(dir, "inprogress_1.json").writeText(rows)
+            File(dir, "nextup_1.json").writeText(rows)
+            File(dir, "premieres_1.json").writeText("""[null,{},{"a":"old"},{"key":"valid","genres":[]}]""")
+
+            val cache = ContinueWatchingEnrichmentCache(context, profile)
+            assertEquals(listOf("valid"), cache.getInProgressSnapshot().map { it.contentId })
+            assertEquals(listOf("valid"), cache.getNextUpSnapshot().map { it.contentId })
+            assertEquals(listOf("valid"), cache.getPremiereEnrichments().map { it.key })
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `ContinueWatchingEnrichmentCache caches snapshots in memory and invalidates on external file removal`() = runBlocking {
         val tempDir = Files.createTempDirectory("cw_cache_test").toFile()
         try {
