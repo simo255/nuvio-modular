@@ -49,6 +49,7 @@
             set: (key, value) => rpc("storage.set", { key: "setting." + key, value })
         },
         http: { get: url => rpc("http.get", { url }) },
+        catalog: { publish: items => rpc("catalog.publish", { items }) },
         player: { play: (url, title, format = "progressive") => rpc("player.play", { url, title, format }) },
         notifications: { show: text => rpc("notifications.show", { text }) },
         logger: { log: text => rpc("logger.log", { text }) }

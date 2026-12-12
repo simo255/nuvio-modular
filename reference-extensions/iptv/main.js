@@ -42,10 +42,19 @@ const guide = parseGuide(sampleGuide);
 let favorites = [];
 let search = "";
 let favoritesOnly = false;
-nuvio.extension.onActivate(async () => { favorites = JSON.parse(await nuvio.storage.get("favorites") ?? "[]"); });
+async function publishLineup() {
+    await nuvio.catalog.publish(channels.map(channel => ({
+        title: channel.label, screen: channel.code, home: favorites.includes(channel.code)
+    })));
+}
+nuvio.extension.onActivate(async () => {
+    favorites = JSON.parse(await nuvio.storage.get("favorites") ?? "[]");
+    await publishLineup();
+});
 nuvio.events.on("search", value => { search = value.trim(); });
 nuvio.events.on("favorites", value => { favoritesOnly = value === "true"; });
 for (const channel of channels) {
+    nuvio.ui.registerScreen(channel.code, () => ({ type: "screen", children: channelNodes(channel) }));
     nuvio.events.on("play-" + channel.code, async () => {
         await nuvio.player.play(channel.url, channel.label, "hls");
     });
@@ -54,6 +63,7 @@ for (const channel of channels) {
             ? favorites.filter(code => code !== channel.code)
             : [...favorites, channel.code];
         await nuvio.storage.set("favorites", JSON.stringify(favorites));
+        await publishLineup();
     });
 }
 function channelNodes(channel) {
@@ -71,9 +81,9 @@ nuvio.ui.registerScreen("home", () => {
         channel.label.toLowerCase().includes(search.toLowerCase()) && (!favoritesOnly || favorites.includes(channel.code)));
     return { type: "screen", children: [
         { type: "heading", text: "Public IPTV test lineup" },
-        { type: "input", id: "search", text: "Search channels", value: search, action: { type: "event", target: "search" } },
         { type: "toggle", id: "favorites", text: "Favorites only", value: String(favoritesOnly),
             action: { type: "event", target: "favorites" } },
-        ...(visible.length ? visible.flatMap(channelNodes) : [{ type: "empty", text: "No matching channels." }])
+        ...(visible.length ? visible.flatMap(channelNodes) : [{ type: "empty", text: "No matching channels." }]),
+        { type: "input", id: "search", text: "Search channels", value: search, action: { type: "event", target: "search" } }
     ] };
 });

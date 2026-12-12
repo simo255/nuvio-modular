@@ -20,6 +20,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.put
 
 internal interface ScriptSandbox : AutoCloseable {
@@ -41,6 +42,7 @@ internal class ExtensionSession(
     private val networkRequests = ArrayDeque<Long>()
     private var lastLog = 0L
     private var lastNotification = 0L
+    private var catalogWrites = 0
 
     suspend fun start(context: Context) {
         val bootstrap = withContext(Dispatchers.IO) {
@@ -112,6 +114,12 @@ internal class ExtensionSession(
     private suspend fun dispatchCapability(method: String, raw: JsonElement?, canPlay: Boolean): JsonElement {
         val argument = raw as? JsonObject ?: error("Invalid capability parameters")
         return when (method) {
+            "catalog.publish" -> {
+                requireGrant("catalog.publish")
+                require(++catalogWrites <= 32)
+                registry.publishCatalog(access, extensionJson.decodeFromJsonElement(argument.getValue("items")))
+                JsonNull
+            }
             "storage.get", "storage.set", "storage.remove" -> {
                 requireGrant("storage")
                 val value = if (method == "storage.set") argument.string("value", 12 * 1024, allowEmpty = true) else null

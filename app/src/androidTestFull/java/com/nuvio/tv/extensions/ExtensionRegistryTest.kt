@@ -91,6 +91,34 @@ class ExtensionRegistryTest {
         }
     }
 
+    @Test fun catalogsAreProfileScopedAndRevoked() = runBlocking {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        val testRoot = File(app.cacheDir, "extension-catalog-${UUID.randomUUID()}")
+        val context = object : ContextWrapper(app) {
+            override fun getNoBackupFilesDir(): File = testRoot
+        }
+        try {
+            val registry = ExtensionRegistry(context)
+            val original = packageVersion("1.0.0")
+            val pkg = original.copy(manifest = original.manifest.copy(permissions = listOf("catalog.publish")))
+            val id = pkg.manifest.id
+            registry.install(pkg, 1, null)
+            registry.setEnabled(id, 2, pkg, true)
+            val access = checkNotNull(registry.active(id, 2))
+            val entries = listOf(com.nuvio.extensions.CatalogLink("Sample", "home"))
+            registry.publishCatalog(access, entries)
+            val reopened = ExtensionRegistry(context)
+            reopened.initialize()
+            fun catalogs() = reopened.state.value.extensions.getValue(id).catalogs
+            assertEquals(mapOf(2 to entries), catalogs())
+            reopened.setEnabled(id, 2, pkg, false)
+            assertTrue(catalogs().isEmpty())
+            assertTrue(runCatching { reopened.publishCatalog(access, entries) }.isFailure)
+        } finally {
+            testRoot.deleteRecursively()
+        }
+    }
+
     @Test fun independentlyPackagedScriptCanRenderAndPersistAnAction() = runBlocking {
         assumeTrue(ScriptSandboxFactory.supported())
         val app = InstrumentationRegistry.getInstrumentation().targetContext

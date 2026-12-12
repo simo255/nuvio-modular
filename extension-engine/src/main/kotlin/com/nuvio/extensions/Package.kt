@@ -13,7 +13,7 @@ import java.security.spec.ECParameterSpec
 import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 
-const val API_VERSION = "1.0.0"
+const val API_VERSION = "1.1.0"
 const val MAX_MANIFEST_BYTES = 24 * 1024
 const val MAX_SCRIPT_BYTES = 128 * 1024
 
@@ -27,7 +27,8 @@ enum class Capability(val id: String, val permission: String? = null) {
     EXTENSION("extension"), DISCOVERY("capabilities"), UI("ui"), STATE("state"),
     EVENTS("events"), NAVIGATION("navigation"), LOGGER("logger"),
     STORAGE("storage", "storage"), HTTP("http", "network"), PLAYER("player", "player.play"),
-    SETTINGS("settings", "storage"), NOTIFICATIONS("notifications", "notifications"), HOME("home", "home.rows");
+    SETTINGS("settings", "storage"), NOTIFICATIONS("notifications", "notifications"), HOME("home", "home.rows"),
+    CATALOG("catalog", "catalog.publish");
 
     companion object {
         val permissions = entries.mapNotNull { it.permission }.toSet()
@@ -63,6 +64,17 @@ data class Manifest(
 @Serializable data class SidebarContribution(val id: String, val label: String, val screen: String, val icon: String = "extension")
 @Serializable data class ScreenContribution(val id: String)
 @Serializable data class HomeContribution(val id: String, val title: String, val screen: String)
+
+@Serializable
+data class CatalogLink(val title: String, val screen: String, val home: Boolean = false)
+
+fun validateCatalog(manifest: Manifest, links: List<CatalogLink>) {
+    require("catalog.publish" in manifest.permissions)
+    require(links.size <= 16 && links.distinctBy { it.screen }.size == links.size)
+    val screens = manifest.contributes.screens.map { it.id }.toSet()
+    require(links.all { validText(it.title, 64) && it.screen in screens })
+    require(links.none { it.home } || "home.rows" in manifest.permissions)
+}
 
 @Serializable
 data class ExtensionPackage(val source: String, val manifest: Manifest, val script: String) {
@@ -194,7 +206,7 @@ fun manifestUrl(input: String): HttpUrl {
     require(repository.isNotEmpty()) { "Missing GitHub repository name" }
     val path = when {
         parts.size == 2 -> listOf("HEAD", "manifest.json")
-        parts.size == 4 && parts[2] == "tree" -> listOf(parts[3], "manifest.json")
+        parts.size >= 4 && parts[2] == "tree" -> parts.drop(3) + "manifest.json"
         parts.size >= 5 && parts[2] == "blob" -> parts.drop(3)
         else -> error("Use a GitHub repository root, a simple branch, or a manifest URL")
     }

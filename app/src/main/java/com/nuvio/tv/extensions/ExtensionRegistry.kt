@@ -3,6 +3,8 @@ package com.nuvio.tv.extensions
 import android.content.Context
 import android.util.AtomicFile
 import com.nuvio.extensions.ExtensionPackage
+import com.nuvio.extensions.CatalogLink
+import com.nuvio.extensions.validateCatalog
 import com.nuvio.extensions.Grants
 import com.nuvio.extensions.Version
 import com.nuvio.extensions.boundedJson
@@ -35,7 +37,8 @@ internal data class ProfileGrant(
 internal data class InstalledExtension(
     val current: ExtensionPackage,
     val previous: ExtensionPackage? = null,
-    val profiles: Map<Int, ProfileGrant> = emptyMap()
+    val profiles: Map<Int, ProfileGrant> = emptyMap(),
+    val catalogs: Map<Int, List<CatalogLink>> = emptyMap()
 ) {
     fun grant(profile: Int): ProfileGrant? = profiles[profile]?.takeIf {
         it.enabled && it.grants.covers(Grants.required(current.manifest))
@@ -111,7 +114,8 @@ internal class ExtensionRegistry @Inject constructor(@ApplicationContext context
             enabled = enabled,
             grants = if (enabled) Grants.required(installed.current.manifest) else Grants(emptySet(), emptySet())
         )
-        replace(snapshot, id, installed.copy(profiles = installed.profiles + (profile to grant)))
+        replace(snapshot, id, installed.copy(profiles = installed.profiles + (profile to grant),
+            catalogs = installed.catalogs - profile))
     }
 
     suspend fun rollback(id: String, profile: Int, expected: ExtensionPackage) = access {
@@ -121,7 +125,7 @@ internal class ExtensionRegistry @Inject constructor(@ApplicationContext context
         check(installed.current == expected)
         val previous = checkNotNull(installed.previous)
         val approvals = installed.profiles.mapValues { (_, grant) -> grant.copy(authorization = UUID.randomUUID().toString()) }
-        replace(snapshot, id, installed.copy(current = previous, previous = null, profiles = approvals))
+        replace(snapshot, id, installed.copy(current = previous, previous = null, profiles = approvals, catalogs = emptyMap()))
     }
 
     suspend fun uninstall(id: String, profile: Int, expected: ExtensionPackage) = access {
@@ -137,7 +141,9 @@ internal class ExtensionRegistry @Inject constructor(@ApplicationContext context
         val snapshot = state.value
         val removed = snapshot.extensions.values.mapNotNull { it.profiles[profile] }
         if (removed.isNotEmpty()) {
-            val extensions = snapshot.extensions.mapValues { (_, entry) -> entry.copy(profiles = entry.profiles - profile) }
+            val extensions = snapshot.extensions.mapValues { (_, entry) ->
+                entry.copy(profiles = entry.profiles - profile, catalogs = entry.catalogs - profile)
+            }
             save(snapshot.copy(extensions = extensions))
             removed.forEach { storageFile(it.storageId).delete() }
         }
@@ -147,7 +153,9 @@ internal class ExtensionRegistry @Inject constructor(@ApplicationContext context
         val snapshot = state.value
         val removed = snapshot.extensions.values.flatMap { it.profiles.values }
         if (removed.isNotEmpty()) {
-            val extensions = snapshot.extensions.mapValues { (_, entry) -> entry.copy(profiles = emptyMap()) }
+            val extensions = snapshot.extensions.mapValues { (_, entry) ->
+                entry.copy(profiles = emptyMap(), catalogs = emptyMap())
+            }
             save(snapshot.copy(extensions = extensions))
             removed.forEach { storageFile(it.storageId).delete() }
         }
@@ -170,6 +178,17 @@ internal class ExtensionRegistry @Inject constructor(@ApplicationContext context
         val repositories = if (add) (snapshot.repositories + url).distinct() else snapshot.repositories - url
         require(repositories.size <= 8) { "Repository limit reached" }
         save(snapshot.copy(repositories = repositories))
+    }
+
+    suspend fun publishCatalog(access: ExtensionAccess, links: List<CatalogLink>) = access {
+        val id = access.extension.manifest.id
+        check(active(id, access.profile) == access)
+        validateCatalog(access.extension.manifest, links)
+        val snapshot = state.value
+        val installed = snapshot.extensions.getValue(id)
+        if (installed.catalogs[access.profile].orEmpty() != links) {
+            replace(snapshot, id, installed.copy(catalogs = installed.catalogs + (access.profile to links.toList())))
+        }
     }
 
     suspend fun storage(access: ExtensionAccess, key: String, value: String?, write: Boolean): String? = access {

@@ -393,7 +393,12 @@ fun SearchScreen(
         trimmedQuery.isEmpty() &&
             uiState.recentSearches.isNotEmpty()
     }
+    val extensionMatches = com.nuvio.tv.extensions.extensionHomeLinks(
+        trimmedQuery.takeIf { !isDiscoverMode && it.length >= MIN_SEARCH_QUERY_LENGTH && it == trimmedSubmittedQuery }.orEmpty()
+    )
+    val extensionFocus = remember { FocusRequester() }
     val canMoveToResults = remember(
+        extensionMatches,
         isDiscoverMode,
         uiState.discoverResults,
         trimmedSubmittedQuery,
@@ -403,7 +408,7 @@ fun SearchScreen(
             false
         } else {
             trimmedSubmittedQuery.length >= MIN_SEARCH_QUERY_LENGTH &&
-                uiState.catalogRows.any { it.items.isNotEmpty() }
+                (uiState.catalogRows.any { it.items.isNotEmpty() } || extensionMatches.isNotEmpty())
         }
     }
     val submitCurrentQuery: (String) -> Unit = { submittedQuery ->
@@ -759,6 +764,7 @@ fun SearchScreen(
                     // mobile it only applies with an empty screen: mobile swaps results out for
                     // skeletons on every keystroke, which on a remote reads as flicker because each
                     // letter outlasts the debounce, so existing results are kept instead.
+                    extensionMatches.isNotEmpty() && visibleCatalogRows.isEmpty() -> Unit
                     (hasPendingUnsubmittedQuery || uiState.isSearching) && visibleCatalogRows.isEmpty() -> {
                         items(SEARCH_SKELETON_ROW_COUNT, key = { "search_skeleton_$it" }) { index ->
                             val skeletonRow = remember(index) {
@@ -955,6 +961,15 @@ fun SearchScreen(
                                     modifier = Modifier.padding(bottom = 24.dp)
                                 )
                             }
+                        }
+                    }
+                }
+                if (extensionMatches.isNotEmpty()) item(key = "extension_catalog_matches") {
+                    com.nuvio.tv.extensions.ExtensionHomeLinks(extensionMatches, extensionFocus)
+                    LaunchedEffect(focusResults, visibleCatalogRows.isEmpty()) {
+                        if (focusResults && visibleCatalogRows.isEmpty()) {
+                            extensionFocus.requestFocus()
+                            focusResults = false
                         }
                     }
                 }

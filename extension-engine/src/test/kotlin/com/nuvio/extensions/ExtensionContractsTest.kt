@@ -24,13 +24,26 @@ class ExtensionContractsTest {
         val json = extensionJson.encodeToString(Manifest.serializer(), manifest)
         assertEquals(manifest, parseManifest(json.encodeToByteArray()))
         val traversal = manifest.copy(entry = "../main.js")
-        val futureSdk = manifest.copy(minApiVersion = "1.1.0")
+        val futureSdk = manifest.copy(minApiVersion = "1.2.0")
         val unsupportedPermission = manifest.copy(permissions = listOf("android"))
         val invalidSidebar = manifest.copy(contributes = manifest.contributes.copy(
             sidebar = listOf(SidebarContribution("main", "Example", "missing"))
         ))
         for (invalid in listOf(traversal, futureSdk, unsupportedPermission, invalidSidebar)) {
             assertThrows(IllegalArgumentException::class.java) { validateManifest(invalid) }
+        }
+    }
+
+    @Test fun catalogRequiresConsentAndDeclaredDestinations() {
+        val search = manifest.copy(permissions = listOf("catalog.publish"))
+        val full = search.copy(permissions = listOf("catalog.publish", "home.rows"))
+        val link = CatalogLink("Title", "home")
+        validateCatalog(search, listOf(link))
+        validateCatalog(full, listOf(link.copy(home = true)))
+        assertThrows(IllegalArgumentException::class.java) { validateCatalog(manifest, listOf(link)) }
+        assertThrows(IllegalArgumentException::class.java) { validateCatalog(search, listOf(link.copy(home = true))) }
+        for (bad in listOf(listOf(link, link), listOf(link.copy(screen = "missing")), listOf(link.copy(title = "a\nb")))) {
+            assertThrows(IllegalArgumentException::class.java) { validateCatalog(full, bad) }
         }
     }
 
@@ -63,6 +76,8 @@ class ExtensionContractsTest {
     }
 
     @Test fun handlesGithubUrlsAndRejectsLocalTargets() {
+        assertEquals("https://raw.githubusercontent.com/owner/repo/main/pkg/manifest.json",
+            manifestUrl("https://github.com/owner/repo/tree/main/pkg").toString())
         assertEquals("https://raw.githubusercontent.com/owner/repo/HEAD/manifest.json",
             manifestUrl("https://github.com/owner/repo").toString())
         assertEquals("https://raw.githubusercontent.com/owner/repo/dev/pkg/manifest.json",

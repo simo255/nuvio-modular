@@ -3,6 +3,9 @@ package com.nuvio.tv.extensions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -20,15 +23,20 @@ internal data class ExtensionHomeLink(val route: String, val title: String, val 
 internal const val EXTENSION_HOME_KEY = "nuvio-modular-home-links"
 
 @Composable
-internal fun extensionHomeLinks(): List<ExtensionHomeLink> {
+internal fun extensionHomeLinks(search: String? = null): List<ExtensionHomeLink> {
     val host = LocalExtensionHost.current ?: return emptyList()
     val state by host.registry.state.collectAsState()
     val profile by host.profiles.activeProfileId.collectAsState()
-    return remember(state, profile) {
-        if (state.safeMode) emptyList()
+    return remember(state, profile, search) {
+        if (state.safeMode || search?.isBlank() == true) emptyList()
         else state.extensions.toSortedMap().values.filter { it.grant(profile) != null }.flatMap { installed ->
             val manifest = installed.current.manifest
-            manifest.contributes.home.map { ExtensionHomeLink(extensionRoute(manifest.id, it.screen), it.title, manifest.name) }
+            val dynamic = installed.catalogs[profile].orEmpty().filter {
+                if (search == null) it.home else it.title.contains(search, ignoreCase = true)
+            }.map { ExtensionHomeLink(extensionRoute(manifest.id, it.screen), it.title, manifest.name) }
+            if (search != null) dynamic else (dynamic + manifest.contributes.home.map {
+                ExtensionHomeLink(extensionRoute(manifest.id, it.screen), it.title, manifest.name)
+            }).distinctBy { it.route }
         }
     }
 }
@@ -38,10 +46,12 @@ internal fun ExtensionHomeLinks(links: List<ExtensionHomeLink>, focus: FocusRequ
     val navigate = LocalExtensionNavigation.current ?: return
     Column(Modifier.padding(horizontal = 32.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("From your extensions", style = MaterialTheme.typography.titleLarge)
-        links.forEachIndexed { index, link ->
-            val modifier = Modifier.onFocusChanged { if (it.isFocused) onFocus() }
-            Button(onClick = { navigate(link.route) }, modifier = if (index == 0) modifier.focusRequester(focus) else modifier) {
-                Text("${link.title} · ${link.publisher}")
+        LazyRow(Modifier.focusRequester(focus), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(links, key = { it.route }) { link ->
+                val modifier = Modifier.widthIn(max = 320.dp).onFocusChanged { if (it.isFocused) onFocus() }
+                Button(onClick = { navigate(link.route) }, modifier = modifier) {
+                    Text("${link.title} · ${link.publisher}", maxLines = 3)
+                }
             }
         }
     }

@@ -63,11 +63,12 @@
           "network",
           "player.play",
           "notifications",
-          "home.rows"
+          "home.rows",
+          "catalog.publish"
         ]
       },
       "minItems": 0,
-      "maxItems": 5,
+      "maxItems": 6,
       "uniqueItems": true
     },
     "network": {

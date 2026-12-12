@@ -30,6 +30,7 @@ declare const nuvio: {
     };
     readonly settings: { get(key: string): Promise<string | null>; set(key: string, value: string): Promise<string> };
     readonly http: { get(url: string): Promise<{ status: number; text: string }> };
+    readonly catalog: { publish(items: { title: string; screen: string; home?: boolean }[]): Promise<null> };
     readonly player: { play(url: string, title: string, format?: "hls" | "progressive"): Promise<null> };
     readonly notifications: { show(text: string): Promise<null> };
     readonly logger: { log(text: string): Promise<null> };

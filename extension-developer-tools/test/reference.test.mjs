@@ -9,7 +9,7 @@ const bootstrap = await readFile(new URL("../../app/src/full/assets/nuvio-extens
 const directory = new URL("../../reference-extensions/", import.meta.url);
 const examples = await readdir(directory, { withFileTypes: true });
 
-function open(bundle, manifest, storage, hardware) {
+function open(bundle, manifest, storage, hardware, catalogs = []) {
     const context = createContext({});
     runInContext(bootstrap, context, { timeout: 500 });
     runInContext(bundle, context, { timeout: 500 });
@@ -33,6 +33,7 @@ function open(bundle, manifest, storage, hardware) {
                 value = argument.value;
             } else if (method === "storage.remove") storage.delete(argument.key);
             else if (method === "player.play") hardware.push(argument);
+            else if (method === "catalog.publish") catalogs.push(argument.items);
             else if (method === "http.get") value = {
                 status: 200,
                 text: JSON.stringify([{ date: "2026-12-25", localName: "Christmas Day" }])
@@ -61,8 +62,9 @@ for (const example of examples.filter(item => item.isDirectory())) {
         assert.equal(createHash("sha256").update(bundle).digest("hex"), manifest.sha256, fileURLToPath(root));
         const storage = new Map();
         const media = [];
-        const dispatch = open(bundle, manifest, storage, media);
-        await dispatch("activate", "", { metadata: { ...manifest, apiVersion: "1.0.0" }, capabilities: {} });
+        const catalogs = [];
+        const dispatch = open(bundle, manifest, storage, media, catalogs);
+        await dispatch("activate", "", { metadata: { ...manifest, apiVersion: "1.1.0" }, capabilities: {} });
         for (const screen of manifest.contributes.screens) {
             const result = await dispatch("render", screen.id);
             assert.equal(result.type, "screen");
@@ -71,6 +73,13 @@ for (const example of examples.filter(item => item.isDirectory())) {
         const [event, argument, expected] = actions[example.name];
         await dispatch("event", event, argument);
         assert.ok(JSON.stringify(await dispatch("render", "home")).includes(expected));
+        if (example.name === "iptv") {
+            assert.deepEqual(catalogs[0].map(item => item.home), [false, false]);
+            assert.deepEqual(catalogs[1].filter(item => item.home).map(item => item.screen), ["demo-av"]);
+            assert.match(JSON.stringify(await dispatch("render", "demo-av")), /Remove favorite/);
+            await dispatch("event", "star-demo-av");
+            assert.equal(catalogs[2].some(item => item.home), false);
+        }
         if (["music-radio", "stream-manager"].includes(example.name)) {
             assert.equal(media.length, 1);
             assert.ok(manifest.network.allowedOrigins.includes(new URL(media[0].url).origin));

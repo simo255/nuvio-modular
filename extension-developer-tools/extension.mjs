@@ -38,7 +38,7 @@ function validateRelations(manifest) {
     ensure([...sidebar, ...home].every(({ screen }) => screens.some(({ id }) => id === screen)),
         "Manifest links must target declared screens");
     const track = manifest.minApiVersion.split("+", 1)[0];
-    ensure(track === "1.0.0" || track.startsWith("1.0.0-"), "Incompatible SDK version");
+    ensure(/^1\.(?:0\.\d+|1\.0)(?:-|$)/.test(track), "Incompatible SDK version");
 }
 
 function checkKey(key) {

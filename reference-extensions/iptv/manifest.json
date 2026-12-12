@@ -3,15 +3,17 @@
   "id": "reference.iptv",
   "name": "Live TV Samples",
   "description": "Browse an M3U lineup, read its XMLTV guide, save favorites and play public test streams.",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "author": "Nuvio Modular Examples",
   "license": "GPL-3.0-or-later",
   "entry": "main.js",
-  "sha256": "b69aec4c31aca0ee92d8343d58befef6b382a085204e0f3789d73b627fa9a9fd",
-  "minApiVersion": "1.0.0",
+  "sha256": "4bde668d8f660d0cbaed1b57455f6e16eba109014e1f760efc405a430bf68dd9",
+  "minApiVersion": "1.1.0",
   "permissions": [
     "storage",
-    "player.play"
+    "player.play",
+    "catalog.publish",
+    "home.rows"
   ],
   "category": "Live TV",
   "network": {
@@ -23,6 +25,12 @@
     "screens": [
       {
         "id": "home"
+      },
+      {
+        "id": "demo-av"
+      },
+      {
+        "id": "demo-audio"
       }
     ],
     "sidebar": [
