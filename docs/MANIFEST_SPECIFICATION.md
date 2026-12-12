@@ -7,7 +7,7 @@ A package is an HTTPS directory containing `manifest.json` and one self-containe
 | `manifestVersion` | Exactly 1. Unknown fields fail validation. |
 | `id` | Two to four lowercase dot-separated identifiers. Each begins with a letter. IDs are unique in an installation. |
 | `name`, `author`, `description`, `license`, `category` | Display metadata. Use an SPDX expression for the license. |
-| `version` and `minApiVersion` | SemVer. The current host accepts a 1.x minimum up to 1.1.0. Build metadata has no effect on update precedence. |
+| `version` and `minApiVersion` | SemVer. The current host accepts a 1.x minimum up to 1.2.0. Build metadata has no effect on update precedence. |
 | `entry`, `sha256` | Relative JS path and the lowercase SHA-256 of its exact bytes. A packed package must include the digest. |
 | `permissions` | Optional list of unique SDK permissions. |
 | `network.allowedOrigins` | Exact HTTPS origins. Required for HTTP or playback. Certificates are validated. |

@@ -4,86 +4,144 @@ const samplePlaylist = "#EXTM3U\n" +
     "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8\n" +
     '#EXTINF:-1 tvg-id="demo-audio",Apple AAC test channel\n' +
     "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/alternate_audio_aac/prog_index.m3u8";
-const sampleGuide = '<tv><programme channel="demo-av" start="20261211000000 +0000">' +
-    '<title>Adaptive video stream test</title></programme>' +
-    '<programme channel="demo-audio" start="20261211000000 +0000">' +
-    '<title>AAC rendition test</title></programme></tv>';
+const demo = samplePlaylist.split("#EXTINF:").slice(1).map(part => {
+    const [header, url] = part.trim().split("\n");
+    return { id: header.split('"')[1], title: header.split(",")[1], group: "Demo", url, programs: [] };
+});
+let favorites = [], search = "", group = "", status = "", offset = 0, groupOffset = 0;
+let favoritesOnly = false, choosingGroup = false, imported = false, page, slots = [], displayed = [];
+const screen = children => ({ type: "screen", children });
+const text = text => ({ type: "text", text });
+const button = (id, text) => ({ type: "button", id, text, action: { type: "event", target: id } });
+const on = (id, fn) => nuvio.events.on(id, fn);
+const filters = () => ({ group, text: search, ...(favoritesOnly ? { ids: favorites } : {}) });
 
-function parseM3u(text) {
-    const channels = [];
-    let meta = null;
-    for (const rawLine of text.split(/\r?\n/)) {
-        const line = rawLine.trim();
-        if (line.startsWith("#EXTINF:")) {
-            const code = line.match(/tvg-id="([a-z0-9-]{1,24})"/i)?.[1];
-            const label = line.slice(line.indexOf(",") + 1).trim().slice(0, 80);
-            meta = code && label ? { code, label } : null;
-        } else if (!line.startsWith("#") && line) {
-            if (meta && /^https:\/\/[^\s]+$/.test(line) && !channels.some(item => item.code === meta.code)) {
-                channels.push({ ...meta, url: line });
-            }
-            meta = null;
+async function refresh() {
+    if (imported) {
+        page = await nuvio.library.list({ ...filters(), offset, groupOffset });
+        if (offset && offset >= page.total) {
+            offset = 0;
+            page = await nuvio.library.list({ ...filters(), groupOffset });
         }
+    } else {
+        const items = demo.filter(item => (!favoritesOnly || favorites.includes(item.id)) &&
+            item.title.toLowerCase().includes(search.toLowerCase()));
+        page = { items, total: items.length, groups: [], groupCount: 0 };
     }
-    return channels.slice(0, 20);
 }
 
-// This fixture uses a bounded XMLTV subset. It has no DTD or external entities.
-function parseGuide(text) {
-    const entries = new Map();
-    for (const match of text.matchAll(/<programme channel="([a-z0-9-]+)" start="([^"]+)"><title>([^<]+)<\/title><\/programme>/g)) {
-        const [, code, start, title] = match;
-        entries.set(code, { title, date: start.slice(0, 8) });
+async function publish() {
+    if (!imported) {
+        await nuvio.catalog.publish(demo.map(item => ({
+            screen: item.id, title: item.title, home: favorites.includes(item.id)
+        })));
+        return;
     }
-    return entries;
-}
-const channels = parseM3u(samplePlaylist);
-const guide = parseGuide(sampleGuide);
-let favorites = [];
-let search = "";
-let favoritesOnly = false;
-async function publishLineup() {
-    await nuvio.catalog.publish(channels.map(channel => ({
-        title: channel.label, screen: channel.code, home: favorites.includes(channel.code)
+    // Two bounded requests keep activation independent of the playlist size.
+    const first = await nuvio.library.list();
+    const stars = favorites.length ? await nuvio.library.list({ ids: favorites }) : { items: [] };
+    const featured = [...stars.items, ...first.items];
+    slots = [...new Map(featured.map(item => [item.id, item])).values()].slice(0, 13);
+    await nuvio.catalog.publish(slots.map((item, i) => ({
+        title: item.title, screen: "pick-" + i, home: favorites.includes(item.id)
     })));
 }
+
 nuvio.extension.onActivate(async () => {
     favorites = JSON.parse(await nuvio.storage.get("favorites") ?? "[]");
-    await publishLineup();
+    imported = (await nuvio.library.list()).size > 0;
+    await refresh();
+    await publish();
 });
-nuvio.events.on("search", value => { search = value.trim(); });
-nuvio.events.on("favorites", value => { favoritesOnly = value === "true"; });
-for (const channel of channels) {
-    nuvio.ui.registerScreen(channel.code, () => ({ type: "screen", children: channelNodes(channel) }));
-    nuvio.events.on("play-" + channel.code, async () => {
-        await nuvio.player.play(channel.url, channel.label, "hls");
-    });
-    nuvio.events.on("star-" + channel.code, async () => {
-        favorites = favorites.includes(channel.code)
-            ? favorites.filter(code => code !== channel.code)
-            : [...favorites, channel.code];
-        await nuvio.storage.set("favorites", JSON.stringify(favorites));
-        await publishLineup();
-    });
+async function change(fn) {
+    status = "";
+    fn();
+    offset = 0;
+    await refresh();
 }
-function channelNodes(channel) {
-    const programme = guide.get(channel.code);
+on("search", value => change(() => { search = value.trim(); }));
+on("favorites", () => change(() => { favoritesOnly = !favoritesOnly; }));
+on("reset", () => change(() => { search = ""; group = ""; favoritesOnly = false; }));
+on("groups", () => { choosingGroup = !choosingGroup; });
+on("all", () => change(() => { group = ""; choosingGroup = false; }));
+on("next", async () => { offset += 8; await refresh(); });
+on("previous", async () => { offset = Math.max(0, offset - 8); await refresh(); });
+on("more", async () => { groupOffset += 10; await refresh(); });
+on("less", async () => { groupOffset = Math.max(0, groupOffset - 10); await refresh(); });
+on("refresh", refresh);
+for (let i = 0; i < 10; i++) {
+    on("group-" + i, () => change(() => { group = page.groups[i]; choosingGroup = false; }));
+}
+async function toggle(item) {
+    status = "";
+    if (favorites.includes(item.id)) favorites = favorites.filter(id => id !== item.id);
+    else if (favorites.length < 256) favorites.push(item.id);
+    else { status = "Remove a favorite before adding another (256 maximum)."; return; }
+    await nuvio.storage.set("favorites", JSON.stringify(favorites));
+    await refresh();
+    await publish();
+}
+for (let i = 0; i < 8; i++) {
+    on("play-" + i, async () => {
+        const item = displayed[i];
+        if (item.url) await nuvio.player.play(item.url, item.title, "hls");
+        else await nuvio.library.play(item.id, filters());
+    });
+    on("star-" + i, () => toggle(displayed[i]));
+}
+function clock(seconds) {
+    const date = new Date(seconds * 1000);
+    return [date.getHours(), date.getMinutes()].map(n => String(n).padStart(2, "0")).join(":");
+}
+function channelNodes(item, index) {
+    const now = Date.now() / 1000;
+    const programs = item.programs.filter(p => p.end > now);
+    const lines = programs.map(p => (p.start <= now ? "Now · " : "") +
+        clock(p.start) + "–" + clock(p.end) + "  " + p.title);
     return [
-        { type: "heading", text: channel.label },
-        { type: "text", text: programme ? programme.title + " · " + programme.date : "No guide information" },
-        { type: "button", id: "play-" + channel.code, text: "Play " + channel.label, action: { type: "event", target: "play-" + channel.code } },
-        { type: "button", id: "star-" + channel.code, text: favorites.includes(channel.code) ? "Remove favorite" : "Add favorite",
-            action: { type: "event", target: "star-" + channel.code } }
+        { type: "heading", text: item.title + " · " + item.group },
+        ...(lines.length ? lines.map(text) : [text("No current guide information")]),
+        { type: "row", children: [
+            button("play-" + index, "Play"),
+            button("star-" + index, favorites.includes(item.id) ? "Remove favorite" : "Add favorite")
+        ] }
     ];
 }
+function detail(item) {
+    displayed = item ? [item] : [];
+    return screen(item ? [...channelNodes(item, 0), ...(status ? [text(status)] : [])] :
+        [text("This channel is unavailable. Open Live TV to refresh.")]);
+}
+for (const item of demo) nuvio.ui.registerScreen(item.id, () => detail(imported ? null : item));
+for (let i = 0; i < 13; i++) {
+    let selected;
+    nuvio.ui.registerScreen("pick-" + i, () => detail(selected ??= slots[i]));
+}
 nuvio.ui.registerScreen("home", () => {
-    const visible = channels.filter(channel =>
-        channel.label.toLowerCase().includes(search.toLowerCase()) && (!favoritesOnly || favorites.includes(channel.code)));
-    return { type: "screen", children: [
-        { type: "heading", text: "Public IPTV test lineup" },
-        { type: "toggle", id: "favorites", text: "Favorites only", value: String(favoritesOnly),
-            action: { type: "event", target: "favorites" } },
-        ...(visible.length ? visible.flatMap(channelNodes) : [{ type: "empty", text: "No matching channels." }]),
+    if (choosingGroup) return screen([
+        { type: "heading", text: "Channel groups" }, button("groups", "Return to channels"),
+        button("all", "All groups"),
+        ...page.groups.map((name, i) => button("group-" + i, name)),
+        ...(groupOffset ? [button("less", "Previous groups")] : []),
+        ...(groupOffset + 10 < page.groupCount ? [button("more", "Next groups")] : [])
+    ]);
+    displayed = page.items;
+    return screen([
+        { type: "heading", text: (imported ? group || "All groups" : "Demo channels") + " · " +
+            page.total + (page.total === 1 ? " channel" : " channels") },
+        ...(!imported ? [text("Use Extensions > Live TV > Import media library to add your playlist.")] : []),
+        { type: "row", children: [
+            ...(imported ? [button("groups", "Groups")] : []),
+            button("favorites", favoritesOnly ? "Show all" : "Favorites"),
+            button("reset", "Clear filters"), button("refresh", "Refresh guide")
+        ] },
+        ...(status ? [text(status)] : []),
+        ...(page.total > 8 ? [{ type: "row", children: [
+            ...(offset ? [button("previous", "Previous page")] : []),
+            text("Page " + (offset / 8 + 1) + " / " + Math.ceil(page.total / 8)),
+            ...(offset + 8 < page.total ? [button("next", "Next page")] : [])
+        ] }] : []),
+        ...(displayed.length ? displayed.flatMap(channelNodes) : [text("No matching channels.")]),
         { type: "input", id: "search", text: "Search channels", value: search, action: { type: "event", target: "search" } }
-    ] };
+    ]);
 });

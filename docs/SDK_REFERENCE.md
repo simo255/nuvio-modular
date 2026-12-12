@@ -1,4 +1,4 @@
-# Nuvio Extension SDK 1.1.0
+# Nuvio Extension SDK 1.2.0
 
 Load the [TypeScript declarations](../extension-sdk/index.d.ts) for the wire types. Discover available capabilities with `nuvio.capabilities.list()` inside activation or an event handler. A missing capability can be omitted from the extension UI.
 
@@ -19,6 +19,14 @@ Load the [TypeScript declarations](../extension-sdk/index.d.ts) for the wire typ
 | `logger.log(text)` | Adds a rate-limited event to local Logcat. Extension text is discarded. | Core |
 | `home` | Manifest-only contribution to native home shortcuts. No global JS entry point. | `home.rows` |
 | `catalog.publish(items)` | Replace the active profile's local search index for this package. Pass an empty array to clear it. | `catalog.publish`, plus `home.rows` for Home |
+
+## Private media library
+
+Use `library.read` with `player.play`. General HTTP is incompatible with this permission. Media import is available on a debuggable Full build, through the primary profile. The user reviews the media origins separately. A private source is playable only by its ID, and the native player confines requests to that item's origin. Direct `player.play` calls retain their own manifest origin checks.
+
+`await nuvio.library.list({group, text, ids, offset, groupOffset})` accepts optional filters, 256 IDs at most, and zero-based offsets. It returns up to eight matching items, ten group names, overall size, filtered total and group count. Each item has an opaque ID, title, group and up to four current or upcoming programs with Unix times in seconds. Group matching is exact and title matching ignores case. Omitting IDs includes all items. An empty ID list matches nothing.
+
+`await nuvio.library.play(id, filters)` requires an explicit action. The filtered library, in import order, becomes the playback queue regardless of page offsets. Previous and Next wrap. Source URLs and account details are excluded from the JavaScript result. Imported metadata is visible to the approved extension and can be published in its catalog.
 
 ## Publishing a local catalog
 

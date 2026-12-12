@@ -1,5 +1,15 @@
 # Test report
 
+## SDK 1.2 and Live TV 1.2.1
+
+Full debug universal APK SHA-256 `4F285B7EBCA4FA34AC1E98FE67E7AE586845460EF95D619BB52CD837973D2D0A`. Only the GitHub Full variant was built. The x86_64 APK ran on the same Google TV API 36 emulator.
+
+- 8 JVM contract tests, 8 Node tests, 5 Python importer tests and 6 Android extension tests passed. The importer capped a 5,001-entry synthetic playlist at 5,000. This was a desktop parsing test, not a TV performance measurement.
+- The Android tests verified encrypted storage, reopening, profile separation, stale access rejection and removal. The private library contract test confirmed the response excludes source locations.
+- Updated Live TV from 1.1.1 to 1.2.0 and approved an imported two-channel M3U with synthetic XMLTV entries. Checked current and next programs, the Radio group filter, filter reset, adding a favorite and HLS video. Channel Up switched to the Apple AAC test stream and Channel Down resumed video. Audio output was disabled on the emulator.
+- Updated the extension to 1.2.1 without rebuilding the APK. The favorites filter retained the selected channel and its guide.
+- Xtream URL generation was tested locally with synthetic credentials. No real subscription or physical TV was used. Provider availability, refresh longevity, and large-library performance on hardware remain unverified.
+
 ## SDK 1.1 local validation
 
 GitHub Full debug assembled successfully. The universal APK is 266,983,027 bytes with SHA-256 `41057D69D81D7A1E6D1410304D6132D2DA9359AAECACEE16752913949E9445EE`. The x86_64 APK ran on the dedicated Google TV API 36 emulator. All 7 engine tests, 7 Node tests and 5 Android extension tests passed without skips. Coverage includes catalog consent, duplicate and invalid destinations, local publication, profile separation, revocation and IPTV favorite changes. The local export contains six standalone packages and a Windows ADB staging helper.

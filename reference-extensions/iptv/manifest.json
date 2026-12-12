@@ -1,19 +1,20 @@
 {
   "manifestVersion": 1,
   "id": "reference.iptv",
-  "name": "Live TV Samples",
-  "description": "Browse an M3U lineup, read its XMLTV guide, save favorites and play public test streams.",
-  "version": "1.1.1",
+  "name": "Live TV",
+  "description": "Browse a private playlist by group, check the TV guide, save favorites and switch channels in the player.",
+  "version": "1.2.1",
   "author": "Nuvio Modular Examples",
   "license": "GPL-3.0-or-later",
   "entry": "main.js",
-  "sha256": "4bde668d8f660d0cbaed1b57455f6e16eba109014e1f760efc405a430bf68dd9",
-  "minApiVersion": "1.1.0",
+  "sha256": "c02aeb8d0262719774bb43934057d52152e42fcea03adb62eb76f2227e590631",
+  "minApiVersion": "1.2.0",
   "permissions": [
     "storage",
     "player.play",
     "catalog.publish",
-    "home.rows"
+    "home.rows",
+    "library.read"
   ],
   "category": "Live TV",
   "network": {
@@ -31,12 +32,51 @@
       },
       {
         "id": "demo-audio"
+      },
+      {
+        "id": "pick-0"
+      },
+      {
+        "id": "pick-1"
+      },
+      {
+        "id": "pick-2"
+      },
+      {
+        "id": "pick-3"
+      },
+      {
+        "id": "pick-4"
+      },
+      {
+        "id": "pick-5"
+      },
+      {
+        "id": "pick-6"
+      },
+      {
+        "id": "pick-7"
+      },
+      {
+        "id": "pick-8"
+      },
+      {
+        "id": "pick-9"
+      },
+      {
+        "id": "pick-10"
+      },
+      {
+        "id": "pick-11"
+      },
+      {
+        "id": "pick-12"
       }
     ],
     "sidebar": [
       {
         "id": "main",
-        "label": "Live TV Samples",
+        "label": "Live TV",
         "screen": "home"
       }
     ]

@@ -20,13 +20,15 @@ if (slug === "--local") {
     }
     await copyFile(join(root, "LICENSE"), join(destination, "LICENSE"));
     await copyFile(join(root, "extension-developer-tools", "stage-tv.ps1"), join(destination, "stage-tv.ps1"));
+    await copyFile(join(root, "extension-developer-tools", "import_iptv.py"), join(destination, "import_iptv.py"));
+    await copyFile(join(root, "docs", "IPTV.md"), join(destination, "IPTV.md"));
     await writeFile(join(destination, "README.txt"), [
-        "Nuvio Modular · SDK 1.1 · Full debug",
+        "Nuvio Modular · SDK 1.2 · Full debug",
         "Select Import development package in Extensions and choose a .nuvio.json file.",
         "On Windows with ADB and a debuggable APK, run from this folder in PowerShell:",
         ".\\stage-tv.ps1 -Serial YOUR_TV_SERIAL -Package iptv",
         "Then select Extensions > Review package from ADB and check the requested permissions.",
-        "Open Live TV Samples once to index its two sample channels. Add a favorite to show it on Home.",
+        "See IPTV.md for playlist, Xtream and TV guide import. Open Live TV to index channels.",
         "These packages are unsigned. Some extensions contact public media or data services when used.",
         "Available packages: " + samples.join(", "), ""
     ].join("\r\n"));
@@ -56,7 +58,7 @@ const lines = [
     "Add this URL under **Extensions → Marketplace → Add repository**", "", base + "index.json", "",
     "Alternatively paste one of these manifest URLs under **Extensions → Installed**.", "",
     ...JSON.parse(index).extensions.map(item => "- [" + item.name + "](" + item.manifestUrl + ") — " + item.description),
-    "", "Open Live TV Samples once to index its test channels. Favorites appear on Home.",
+    "", "Open Live TV once to index its test channels. Favorites appear on Home.",
     "Music and Radio includes an AAC playback test in case the recording is unavailable.",
     "", "Distributed under GPL-3.0-or-later. See LICENSE.", ""
 ];

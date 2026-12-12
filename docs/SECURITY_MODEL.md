@@ -1,5 +1,11 @@
 # Extension security model
 
+## Private media
+
+The desktop helper reads local files or explicitly entered HTTPS sources. Never place account credentials in the extension package. The ADB import is a development path for a trusted workstation. It stages plaintext in the app cache until the user reviews it. An authorized ADB host can inspect debuggable app data. The app removes the staging file before presenting the confirmation dialog and stores approved media separately under a profile grant ID. Android Keystore supplies an AES-GCM key with the storage ID as associated data. The encrypted file is removed on library clear, profile removal or uninstall. Disabling an extension blocks access and preserves its data for subsequent reactivation.
+
+The TV shares titles, groups, program times and opaque IDs with extensions approved for library access. These metadata can appear in local catalogs and extension storage. Never treat third-party metadata as a credential store. General HTTP access is incompatible with the library permission. Playback of an imported item requires a foreground user action, a matching ID and the playback grant. The native transport uses the origin of the selected media item, limited to the origins separately approved at import, with public DNS checks and redirects disabled. Provider URLs may contain secrets and native media diagnostics should be handled as private.
+
 Remote Full extensions are interpreted in AndroidX JavaScriptEngine, outside the app process. The host requires the WebView provider's heap-limit and isolate-termination support before evaluating any bundle. The app remains installable on API 24 and 25, where the runtime is gated off. The GitHub distribution is the release and verification target. [Android JavaScript sandbox](https://developer.android.com/develop/ui/views/layout/webapps/jsengine)
 
 | Boundary | Control |

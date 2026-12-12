@@ -1,5 +1,7 @@
 # Performance report
 
+SDK 1.2 limits native media pages to eight items and ten group names. A private import is limited to 8 MiB before encryption. No performance claim is made for a full 5,000-item library on a physical TV. Earlier baseline measurements below predate the private library.
+
 The feature avoids JavaScript process startup for an empty registry. The application reads the small registry snapshot off the UI thread when the Full TV layout starts. Static drawer and home contributions do not evaluate scripts. A single sandbox is opened on a foreground extension route, with a 24 MiB heap limit, a 256 KiB sandbox evaluation return limit, and a smaller host message limit.
 
 ## Google TV emulator
