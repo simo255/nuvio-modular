@@ -11,7 +11,8 @@
 - [x] Add the starter template, manifest schema, TypeScript declarations, package and index tools and debug import.
 - [x] Build GitHub Full debug and its instrumentation APK. Measure startup and memory on the dedicated Google TV emulator.
 - [x] Run Android isolation and lifecycle tests. Install a new independent local package after the build, check D-pad interaction, persistence, multiple packages, an update and HLS playback.
-- [ ] Verify an independently hosted package installed after the APK was built. Publishing test assets requires separate authorization unless an existing independent host is available.
+- [x] Implement SDK 1.1 local catalog publication, search integration and dynamic Home favorites. Export the six packages for offline installation.
+- [ ] Remote installation deferred by user request. Keep all packages, builds and commits local.
 - [ ] Extend the host contribution and multimedia API surface listed in the known limitations. Those capabilities remain release acceptance gaps.
 
 See the audit and architecture documents for design decisions and the test report for measured results.

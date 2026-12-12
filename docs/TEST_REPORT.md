@@ -1,5 +1,13 @@
 # Test report
 
+## SDK 1.1 local validation
+
+GitHub Full debug assembled successfully. The universal APK is 266,983,027 bytes with SHA-256 `41057D69D81D7A1E6D1410304D6132D2DA9359AAECACEE16752913949E9445EE`. The x86_64 APK ran on the dedicated Google TV API 36 emulator. All 7 engine tests, 7 Node tests and 5 Android extension tests passed without skips. Coverage includes catalog consent, duplicate and invalid destinations, local publication, profile separation, revocation and IPTV favorite changes. The local export contains six standalone packages and a Windows ADB staging helper.
+
+Installed IPTV 1.1.0 and updated to 1.1.1 via ADB staging and on-TV approval without rebuilding the app. On the initial package, moving down entered the input field and the TV keyboard interfered with navigation. The emulator needed a reboot. The updated package puts the filter after the channel controls. Using D-pad controls, marked Apple Bip Bop as a favorite, found it on Modern Home and opened its channel screen. Global search for “Bip Bop test” returned the same channel. Down and Select opened it and explicit Play started HLS video with subtitles. Classic Home, physical TV, remote updates and arbitrary playlists were not exercised.
+
+## SDK 1.0 baseline
+
 | Verification | Observed result |
 | --- | --- |
 | Official GitHub Full baseline | `:app:assembleFullDebug` succeeded on the unchanged upstream commit `71c1aa49589f2c14f9c7b6471cae54a32d7306dd`, using a local debug signer. |

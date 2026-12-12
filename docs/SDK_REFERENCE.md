@@ -1,6 +1,6 @@
-# Nuvio Extension SDK 1.0.0
+# Nuvio Extension SDK 1.1.0
 
-Load the [TypeScript declarations](../extension-sdk/index.d.ts) for the wire types. All listed capabilities currently use version `1.0.0`. Discover available capabilities with `nuvio.capabilities.list()` inside activation or an event handler. A missing capability can be omitted from the extension UI.
+Load the [TypeScript declarations](../extension-sdk/index.d.ts) for the wire types. Discover available capabilities with `nuvio.capabilities.list()` inside activation or an event handler. A missing capability can be omitted from the extension UI.
 
 | API | Input and result | Permission |
 | --- | --- | --- |
@@ -18,6 +18,19 @@ Load the [TypeScript declarations](../extension-sdk/index.d.ts) for the wire typ
 | `notifications.show(text)` | Displays a bounded message inside the extension screen. | `notifications` |
 | `logger.log(text)` | Adds a rate-limited event to local Logcat. Extension text is discarded. | Core |
 | `home` | Manifest-only contribution to native home shortcuts. No global JS entry point. | `home.rows` |
+| `catalog.publish(items)` | Replace the active profile's local search index for this package. Pass an empty array to clear it. | `catalog.publish`, plus `home.rows` for Home |
+
+## Publishing a local catalog
+
+Declare `minApiVersion` 1.1.0, both permissions and the destination screen in the manifest. During activation or a user event, call
+
+```js
+await nuvio.catalog.publish([{ title: "Evening news", screen: "news", home: true }]);
+```
+
+Each publication replaces up to 16 entries with distinct declared screen IDs and 1–64 character titles. The host permits 32 calls per screen session. Home entries appear in an attributed horizontal row. Search matches submitted text against titles locally, ignoring case. The extension receives no query or user search history. Selecting an entry opens its screen. The host never starts playback from a search result alone.
+
+The index becomes available after the first publication. Safe mode hides it. Revocation, profile deletion, update, rollback and removal clear the affected index. Publish again after activation to refresh stale results. See the IPTV example for favorite changes.
 
 Register screens and handlers at bundle evaluation time. Native host calls return JavaScript promises and may only run inside a dispatched activation, render or event handler. Await a host call to receive its result. `PERMISSION_DENIED` indicates a missing grant or capability. `REQUEST_FAILED` covers invalid input, I/O and quotas. Invocation failure, invalid UI and execution timeouts stop rendering until the user retries or leaves. A screen change closes the old session, so use persistent storage for state that must survive navigation.
 

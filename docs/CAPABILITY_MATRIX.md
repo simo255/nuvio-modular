@@ -3,7 +3,7 @@
 | Feature | Dynamic boundary | Classification |
 | --- | --- | --- |
 | Alternative screens and workflows | Compose-rendered extension routes, screen state, controls | Fully dynamic |
-| Custom catalogs and sports listings | Bounded HTTP, storage, paging, actions. Home and global search require host contributions | Dynamic with additional host capabilities |
+| Custom catalogs and sports listings | Bounded HTTP, storage, actions, local search and Home entries. Full remote search and artwork require more host support | Dynamic with additional host capabilities |
 | IPTV and EPG | Playlist and guide parsing, favorites plus scoped playback. Large guides require streamed input or indexed storage | Dynamic with additional host capabilities |
 | Radio and foreground music | Scoped audio/video playback and extension metadata | Dynamic with additional host capabilities |
 | YouTube and external services | Documented provider API, approved URLs, user-mediated authentication. DRM or specialized resolvers may require native facilities | Dynamic with additional host capabilities |

@@ -1,5 +1,13 @@
 # Build and test an extension
 
+To export all six examples without hosting or GitHub access, run the following from the project root with the developer tool dependencies installed. Supply a new output directory.
+
+```sh
+node extension-developer-tools/export-repository.mjs --local local-packages
+```
+
+On Windows, run `./local-packages/stage-tv.ps1 -Serial YOUR_TV_SERIAL -Package iptv` to stage a package. Open Extensions and select **Review package from ADB** on the TV. This requires a debuggable Full build. The helper makes no network publication and stages one package at a time.
+
 Use Node 20 or newer. Copy `extension-sdk/`, the contents of `extension-developer-tools/template/`, and the four tool files `extension.mjs`, `marketplace.mjs`, `package.json` and `package-lock.json` under their original `extension-developer-tools/` directory into an independent folder or Git repository. The reference packages each contain a separate manifest and JS bundle and can be copied the same way.
 
 ```sh

@@ -8,6 +8,7 @@
 | Profile deletion | `app/src/main/java/com/nuvio/tv/extensions/ExtensionProfileModule.kt` | Use the existing Hilt profile cleanup interface to remove corresponding grants and storage |
 | Playback | `app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerMediaSourceFactory.kt` | Build extension progressive and HLS sources using the approved extension transport |
 | Home | `app/src/main/java/com/nuvio/tv/ui/screens/home/ClassicHomeContent.kt`, `ModernHomeRowsList.kt` | Append an attributed native shortcut group when an enabled extension has a home contribution |
+| Search | `app/src/main/java/com/nuvio/tv/ui/screens/search/SearchScreen.kt` | Append locally matched titles. Give extension results D-pad focus when they are the only matches. |
 
 The remote `upstream` points to the official repository. Compare against the audit commit before integrating a new upstream snapshot. Revalidate flavor gating, concrete drawer selection, player policy and profile transitions when these seams change.
 
