@@ -1,0 +1,12 @@
+{
+  "name": "@nuvio-modular/extension-sdk",
+  "version": "1.0.0",
+  "private": true,
+  "types": "index.d.ts",
+  "files": [
+    "index.d.ts",
+    "manifest.schema.json",
+    "marketplace.schema.json"
+  ],
+  "license": "GPL-3.0-or-later"
+}

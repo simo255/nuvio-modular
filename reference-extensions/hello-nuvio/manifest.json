@@ -1,0 +1,33 @@
+{
+  "manifestVersion": 1,
+  "id": "reference.hello-nuvio",
+  "name": "Hello Nuvio",
+  "description": "Counter, navigation, activation and profile-scoped storage.",
+  "version": "1.0.0",
+  "author": "Nuvio Modular Examples",
+  "license": "GPL-3.0-or-later",
+  "entry": "main.js",
+  "sha256": "1a67b04579f753bb93b77d057aa7c31db079f0bd8322b968a47aafb18648abd8",
+  "minApiVersion": "1.0.0",
+  "permissions": [
+    "storage"
+  ],
+  "category": "Utilities",
+  "contributes": {
+    "screens": [
+      {
+        "id": "home"
+      },
+      {
+        "id": "about"
+      }
+    ],
+    "sidebar": [
+      {
+        "id": "main",
+        "label": "Hello Nuvio",
+        "screen": "home"
+      }
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "manifestVersion": 1,
+  "id": "reference.iptv",
+  "name": "Live TV Samples",
+  "description": "Browse an M3U lineup, read its XMLTV guide, save favorites and play public test streams.",
+  "version": "1.0.0",
+  "author": "Nuvio Modular Examples",
+  "license": "GPL-3.0-or-later",
+  "entry": "main.js",
+  "sha256": "b69aec4c31aca0ee92d8343d58befef6b382a085204e0f3789d73b627fa9a9fd",
+  "minApiVersion": "1.0.0",
+  "permissions": [
+    "storage",
+    "player.play"
+  ],
+  "category": "Live TV",
+  "network": {
+    "allowedOrigins": [
+      "https://devstreaming-cdn.apple.com"
+    ]
+  },
+  "contributes": {
+    "screens": [
+      {
+        "id": "home"
+      }
+    ],
+    "sidebar": [
+      {
+        "id": "main",
+        "label": "Live TV Samples",
+        "screen": "home"
+      }
+    ]
+  }
+}

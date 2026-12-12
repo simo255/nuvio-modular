@@ -1,0 +1,36 @@
+{
+  "manifestVersion": 1,
+  "id": "reference.music-radio",
+  "name": "Music and Radio",
+  "description": "Play a public-domain recording through the native audio player.",
+  "version": "1.0.0",
+  "author": "Nuvio Modular Examples",
+  "license": "GPL-3.0-or-later",
+  "entry": "main.js",
+  "sha256": "3b5c4a1f1e602e20330b14fa615284c8bdaf4e042ea57d737a12a534be03dc0c",
+  "minApiVersion": "1.0.0",
+  "permissions": [
+    "storage",
+    "player.play"
+  ],
+  "category": "Music",
+  "network": {
+    "allowedOrigins": [
+      "https://upload.wikimedia.org"
+    ]
+  },
+  "contributes": {
+    "screens": [
+      {
+        "id": "home"
+      }
+    ],
+    "sidebar": [
+      {
+        "id": "main",
+        "label": "Music and Radio",
+        "screen": "home"
+      }
+    ]
+  }
+}

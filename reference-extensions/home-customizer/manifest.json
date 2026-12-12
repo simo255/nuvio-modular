@@ -1,0 +1,38 @@
+{
+  "manifestVersion": 1,
+  "id": "reference.home-customizer",
+  "name": "Home Customizer",
+  "description": "Add a home shortcut to a customizable extension screen.",
+  "version": "1.0.0",
+  "author": "Nuvio Modular Examples",
+  "license": "GPL-3.0-or-later",
+  "entry": "main.js",
+  "sha256": "8cb0f4211e35d47b3b6374f6118750d45062edde8ece8a32b287f98408bf8947",
+  "minApiVersion": "1.0.0",
+  "permissions": [
+    "storage",
+    "home.rows"
+  ],
+  "category": "Utilities",
+  "contributes": {
+    "screens": [
+      {
+        "id": "home"
+      }
+    ],
+    "sidebar": [
+      {
+        "id": "main",
+        "label": "Home Customizer",
+        "screen": "home"
+      }
+    ],
+    "home": [
+      {
+        "id": "favorites",
+        "title": "My watch shortcuts",
+        "screen": "home"
+      }
+    ]
+  }
+}

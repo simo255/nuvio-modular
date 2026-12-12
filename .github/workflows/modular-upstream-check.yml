@@ -1,0 +1,45 @@
+name: Nuvio Modular upstream check
+
+on:
+  pull_request:
+    branches: [modular/extensions]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  full-upstream-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check merge against official dev
+        run: |
+          git fetch --no-tags https://github.com/NuvioMedia/NuvioTV.git dev
+          git -c user.name='Nuvio CI' -c user.email='ci@example.invalid' merge --no-commit --no-ff FETCH_HEAD
+      - name: Prepare local debug signer and verified sidecars
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/modular-debug.jks" -storepass android -alias androiddebugkey -keypass android -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 10000
+          {
+            echo "NUVIO_RELEASE_STORE_FILE=$RUNNER_TEMP/modular-debug.jks"
+            echo "NUVIO_RELEASE_KEY_ALIAS=androiddebugkey"
+            echo "NUVIO_RELEASE_KEY_PASSWORD=android"
+            echo "NUVIO_RELEASE_STORE_PASSWORD=android"
+          } >> "$GITHUB_ENV"
+          python3 native/usenet/scripts/fetch_prebuilts.py
+          python3 native/usenet/scripts/check_prebuilts.py
+      - name: Verify SDK and Full app
+        run: |
+          npm ci --ignore-scripts --prefix extension-developer-tools
+          npm test --prefix extension-developer-tools
+          ./gradlew :extension-engine:test :app:testFullDebugUnitTest --tests '*StreamRepositoryPluginIsolationTest' :app:assembleFullDebug :app:assembleFullDebugAndroidTest

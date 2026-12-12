@@ -1,0 +1,36 @@
+{
+  "manifestVersion": 1,
+  "id": "reference.calendar",
+  "name": "Holiday Calendar",
+  "description": "Browse upcoming public holidays and cache results for offline use.",
+  "version": "1.0.0",
+  "author": "Nuvio Modular Examples",
+  "license": "GPL-3.0-or-later",
+  "entry": "main.js",
+  "sha256": "56de3362e04d185aa6e823bbea391fbaebf0561f6e3007abc011b5cace5ba2d4",
+  "minApiVersion": "1.0.0",
+  "permissions": [
+    "storage",
+    "network"
+  ],
+  "category": "Productivity",
+  "network": {
+    "allowedOrigins": [
+      "https://date.nager.at"
+    ]
+  },
+  "contributes": {
+    "screens": [
+      {
+        "id": "home"
+      }
+    ],
+    "sidebar": [
+      {
+        "id": "main",
+        "label": "Holiday Calendar",
+        "screen": "home"
+      }
+    ]
+  }
+}

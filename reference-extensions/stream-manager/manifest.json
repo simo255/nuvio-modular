@@ -1,0 +1,36 @@
+{
+  "manifestVersion": 1,
+  "id": "reference.stream-manager",
+  "name": "Stream Manager",
+  "description": "Sort a local collection of public sample streams by resolution and play a selection.",
+  "version": "1.0.0",
+  "author": "Nuvio Modular Examples",
+  "license": "GPL-3.0-or-later",
+  "entry": "main.js",
+  "sha256": "297ee130d68076a0147b2f1c7f674857147b99e40a906c10b03ff69df61c7bda",
+  "minApiVersion": "1.0.0",
+  "permissions": [
+    "storage",
+    "player.play"
+  ],
+  "category": "Video",
+  "network": {
+    "allowedOrigins": [
+      "https://devstreaming-cdn.apple.com"
+    ]
+  },
+  "contributes": {
+    "screens": [
+      {
+        "id": "home"
+      }
+    ],
+    "sidebar": [
+      {
+        "id": "main",
+        "label": "Stream Manager",
+        "screen": "home"
+      }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "manifestVersion": 1,
+  "id": "community.starter",
+  "name": "Starter Extension",
+  "description": "A starting point for a native Nuvio extension.",
+  "version": "1.0.0",
+  "author": "Your Name",
+  "license": "GPL-3.0-or-later",
+  "entry": "main.js",
+  "minApiVersion": "1.0.0",
+  "contributes": {
+    "screens": [
+      {
+        "id": "home"
+      }
+    ],
+    "sidebar": [
+      {
+        "id": "main",
+        "label": "Starter",
+        "screen": "home"
+      }
+    ]
+  },
+  "sha256": "b49d02fa2832df9611d874df6ad4160cb0b91a7cab4318670d16493ac3051466"
+}
