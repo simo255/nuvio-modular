@@ -4,8 +4,6 @@ import android.content.Context
 import android.os.SystemClock
 import android.util.Log
 import com.nuvio.tv.core.logging.diagnosticSummary
-import com.nuvio.tv.core.logging.rawForLog
-import com.nuvio.tv.core.logging.urlForLog
 import com.nuvio.tv.core.util.findCause
 import com.nuvio.tv.data.local.AuthSessionNoticeDataStore
 import com.nuvio.tv.data.remote.supabase.DeviceLoginStartResult
@@ -108,7 +106,7 @@ class AuthManager @Inject constructor(
                     is SessionStatus.Authenticated -> {
                         val user = auth.currentUserOrNull()
                         val tokenPresent = auth.currentAccessTokenOrNull()?.isNotBlank() == true
-                        Log.d(TAG, "SessionStatus.Authenticated user=${user?.id.rawForLog()} emailPresent=${!user?.email.isNullOrBlank()} tokenPresent=$tokenPresent")
+                        Log.d(TAG, "SessionStatus.Authenticated emailPresent=${!user?.email.isNullOrBlank()} tokenPresent=$tokenPresent")
                         if (user != null) {
                             if (cachedEffectiveUserSourceUserId != user.id) {
                                 cachedEffectiveUserId = null
@@ -422,7 +420,7 @@ class AuthManager @Inject constructor(
                 put("p_device_type", deviceType)
                 if (!deviceName.isNullOrBlank()) put("p_device_name", deviceName)
             }
-            Log.d(TAG, "$trace startDeviceLoginSession begin nonce=${deviceNonce.rawForLog()} deviceType=$deviceType redirect=${redirectBaseUrl.urlForLog()}")
+            Log.d(TAG, "$trace startDeviceLoginSession begin deviceType=$deviceType")
             val body = executeSupabaseJsonRequest(
                 endpoint = AUTH_ENDPOINT_START_DEVICE_LOGIN,
                 url = supabaseUrl(AUTH_ENDPOINT_START_DEVICE_LOGIN),
@@ -432,7 +430,7 @@ class AuthManager @Inject constructor(
             val results = json.decodeFromString<List<DeviceLoginStartResult>>(body)
             val result = results.firstOrNull()
                 ?: throw Exception("Empty response from start_device_login_session")
-            Log.d(TAG, "$trace startDeviceLoginSession ok elapsedMs=${SystemClock.elapsedRealtime() - startedAtMs} deviceCode=${result.deviceCode.rawForLog()} userCode=${result.userCode.rawForLog()} url=${result.verificationUriComplete.urlForLog()}")
+            Log.d(TAG, "$trace startDeviceLoginSession ok elapsedMs=${SystemClock.elapsedRealtime() - startedAtMs}")
             Result.success(result)
         } catch (error: Exception) {
             val message = error.message.orEmpty().lowercase()
@@ -471,7 +469,7 @@ class AuthManager @Inject constructor(
     ): Result<TvLoginStartResult> {
         val startedAtMs = SystemClock.elapsedRealtime()
         val trace = qrTrace(traceId)
-        Log.d(TAG, "$trace startTvLoginSession begin nonce=${deviceNonce.rawForLog()} deviceNamePresent=${!deviceName.isNullOrBlank()} redirect=${redirectBaseUrl.urlForLog()}")
+        Log.d(TAG, "$trace startTvLoginSession begin deviceNamePresent=${!deviceName.isNullOrBlank()}")
         return try {
             val result = startTvLoginSessionRpc(
                 deviceNonce = deviceNonce,
@@ -479,7 +477,7 @@ class AuthManager @Inject constructor(
                 redirectBaseUrl = redirectBaseUrl,
                 traceId = traceId
             )
-            Log.d(TAG, "$trace startTvLoginSession ok elapsedMs=${SystemClock.elapsedRealtime() - startedAtMs} code=${result.code.rawForLog()} url=${result.webUrl.urlForLog()} urlLength=${result.webUrl.length} expiresAt=${result.expiresAt} pollInterval=${result.pollIntervalSeconds}")
+            Log.d(TAG, "$trace startTvLoginSession ok elapsedMs=${SystemClock.elapsedRealtime() - startedAtMs} urlLength=${result.webUrl.length} expiresAt=${result.expiresAt} pollInterval=${result.pollIntervalSeconds}")
             Result.success(result)
         } catch (e: Exception) {
             val message = e.message.orEmpty().lowercase()
@@ -497,7 +495,7 @@ class AuthManager @Inject constructor(
                         redirectBaseUrl = redirectBaseUrl,
                         traceId = traceId
                     )
-                    Log.d(TAG, "$trace startTvLoginSession legacy retry ok elapsedMs=${SystemClock.elapsedRealtime() - startedAtMs} code=${result.code.rawForLog()} url=${result.webUrl.urlForLog()} urlLength=${result.webUrl.length} expiresAt=${result.expiresAt} pollInterval=${result.pollIntervalSeconds}")
+                    Log.d(TAG, "$trace startTvLoginSession legacy retry ok elapsedMs=${SystemClock.elapsedRealtime() - startedAtMs} urlLength=${result.webUrl.length} expiresAt=${result.expiresAt} pollInterval=${result.pollIntervalSeconds}")
                     Result.success(result)
                 } catch (retryError: Exception) {
                     Log.e(TAG, "$trace startTvLoginSession legacy retry failed elapsedMs=${SystemClock.elapsedRealtime() - startedAtMs} error=${retryError.diagnosticSummary()}", retryError)
@@ -523,7 +521,7 @@ class AuthManager @Inject constructor(
             put("p_redirect_base_url", redirectBaseUrl)
             if (!deviceName.isNullOrBlank()) put("p_device_name", deviceName)
         }
-        Log.d(TAG, "$trace rpc start_tv_login_session request nonce=${deviceNonce.rawForLog()} redirect=${redirectBaseUrl.urlForLog()} deviceNamePresent=${!deviceName.isNullOrBlank()}")
+        Log.d(TAG, "$trace rpc start_tv_login_session request deviceNamePresent=${!deviceName.isNullOrBlank()}")
         val body = executeSupabaseJsonRequest(
             endpoint = AUTH_ENDPOINT_START_TV_LOGIN,
             url = supabaseUrl(AUTH_ENDPOINT_START_TV_LOGIN),
@@ -531,7 +529,7 @@ class AuthManager @Inject constructor(
             body = params.toString()
         ).body
         val results = json.decodeFromString<List<TvLoginStartResult>>(body)
-        Log.d(TAG, "$trace rpc start_tv_login_session response rows=${results.size} elapsedMs=${SystemClock.elapsedRealtime() - startedAtMs} firstCode=${results.firstOrNull()?.code.rawForLog()} firstUrl=${results.firstOrNull()?.webUrl.urlForLog()}")
+        Log.d(TAG, "$trace rpc start_tv_login_session response rows=${results.size} elapsedMs=${SystemClock.elapsedRealtime() - startedAtMs}")
         return results.firstOrNull()
             ?: throw Exception("Empty response from start_tv_login_session")
     }
@@ -545,7 +543,7 @@ class AuthManager @Inject constructor(
         val startedAtMs = SystemClock.elapsedRealtime()
         val trace = qrTrace(traceId)
         return try {
-            Log.d(TAG, "$trace pollTvLoginSession begin attempt=${attempt ?: "-"} code=${code.rawForLog()} nonce=${deviceNonce.rawForLog()}")
+            Log.d(TAG, "$trace pollTvLoginSession begin attempt=${attempt ?: "-"}")
             val params = buildJsonObject {
                 put("p_code", code)
                 put("p_device_nonce", deviceNonce)
@@ -580,7 +578,7 @@ class AuthManager @Inject constructor(
                 put("device_nonce", deviceNonce)
             }.toString()
             val url = supabaseUrl(AUTH_ENDPOINT_EXCHANGE_TV_LOGIN)
-            Log.d(TAG, "$trace exchangeTvLoginSession request url=${url.urlForLog()} code=${code.rawForLog()} nonce=${deviceNonce.rawForLog()} payloadBytes=${payload.length}")
+            Log.d(TAG, "$trace exchangeTvLoginSession request payloadBytes=${payload.length}")
             val body = executeSupabaseJsonRequest(
                 endpoint = AUTH_ENDPOINT_EXCHANGE_TV_LOGIN,
                 url = url,
@@ -621,7 +619,7 @@ class AuthManager @Inject constructor(
             if (fallbackUrl == null || !primaryError.shouldRetryWithAuthFallback()) {
                 throw primaryError
             }
-            Log.w(TAG, "auth request #$requestId endpoint=$endpoint retrying origin fallback url=${fallbackUrl.urlForLog()} reason=${primaryError.diagnosticSummary()}")
+            Log.w(TAG, "auth request #$requestId endpoint=$endpoint retrying origin fallback reason=${primaryError.diagnosticSummary()}")
             try {
                 executeSupabaseJsonRequestAttempt(
                     requestId = requestId,
@@ -649,7 +647,7 @@ class AuthManager @Inject constructor(
         method: String
     ): AuthHttpResponse {
         val startedAtMs = SystemClock.elapsedRealtime()
-        Log.d(TAG, "auth request #$requestId attempt=$attempt method=$method endpoint=$endpoint url=${url.urlForLog()} payloadBytes=${body.length}")
+        Log.d(TAG, "auth request #$requestId attempt=$attempt method=$method endpoint=$endpoint payloadBytes=${body.length}")
         val requestBuilder = Request.Builder().url(url)
         headers.forEach { (name, value) -> requestBuilder.header(name, value) }
         when (method.uppercase()) {
@@ -710,7 +708,7 @@ private fun qrTrace(traceId: Long?): String =
 
 private fun AuthState.nameForLog(): String =
     when (this) {
-        is AuthState.FullAccount -> "FullAccount(${userId.rawForLog()})"
+        is AuthState.FullAccount -> "FullAccount"
         AuthState.Loading -> "Loading"
         AuthState.SignedOut -> "SignedOut"
     }

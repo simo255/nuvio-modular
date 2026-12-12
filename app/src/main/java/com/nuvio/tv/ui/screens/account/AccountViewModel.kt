@@ -10,8 +10,6 @@ import com.nuvio.tv.R
 import com.nuvio.tv.core.auth.AuthManager
 import com.nuvio.tv.core.logging.bodySnippetForLog
 import com.nuvio.tv.core.logging.diagnosticSummary
-import com.nuvio.tv.core.logging.rawForLog
-import com.nuvio.tv.core.logging.urlForLog
 import com.nuvio.tv.core.plugin.PluginManager
 import com.nuvio.tv.core.profile.ProfileManager
 import com.nuvio.tv.core.qr.QrCodeGenerator
@@ -278,7 +276,7 @@ class AccountViewModel @Inject constructor(
             val nonce = generateDeviceNonce()
             Log.d(
                 TAG,
-                "QR_LOGIN[$traceId] start requested auth=${_uiState.value.authState.nameForLog()} model=${Build.MODEL.bodySnippetForLog()} redirect=${serverConfiguration.deviceLoginWebBaseUrl.urlForLog()} legacyRedirect=${serverConfiguration.tvLoginWebBaseUrl.urlForLog()} supabase=${serverConfiguration.backendUrl.urlForLog()} anonKeyConfigured=${serverConfiguration.publishableKey.isNotBlank()} nonce=${nonce.rawForLog()}"
+                "QR_LOGIN[$traceId] start requested auth=${_uiState.value.authState.nameForLog()} model=${Build.MODEL.bodySnippetForLog()} anonKeyConfigured=${serverConfiguration.publishableKey.isNotBlank()}"
             )
             _uiState.update {
                 it.copy(
@@ -313,14 +311,14 @@ class AccountViewModel @Inject constructor(
                         runCatching { QrCodeGenerator.generate(result.verificationUriComplete, 420, margin = 1) }
                     }
                         .onFailure { e ->
-                            Log.e(TAG, "QR_LOGIN[$traceId] QR bitmap generation failed url=${result.verificationUriComplete.urlForLog()} urlLength=${result.verificationUriComplete.length} error=${e.diagnosticSummary()}", e)
+                            Log.e(TAG, "QR_LOGIN[$traceId] QR bitmap generation failed urlLength=${result.verificationUriComplete.length} error=${e.diagnosticSummary()}", e)
                         }
                         .getOrNull()
                     // The session can be cleared or replaced while the bitmap is built off the main thread.
                     if (activeQrLoginTraceId != traceId) return@launch
                     Log.d(
                         TAG,
-                        "QR_LOGIN[$traceId] start_device_login_session ok totalElapsedMs=${SystemClock.elapsedRealtime() - startedAtMs} deviceCode=${result.deviceCode.rawForLog()} userCode=${result.userCode.rawForLog()} url=${result.verificationUriComplete.urlForLog()} urlLength=${result.verificationUriComplete.length} legacy=${result.legacy} expiresAt=${result.expiresAt} expiresAtMs=${expiresAtMillis ?: "-"} pollInterval=${result.pollIntervalSeconds} qrBitmap=${qrBitmap != null} qrElapsedMs=${SystemClock.elapsedRealtime() - qrStartedAtMs}"
+                        "QR_LOGIN[$traceId] start_device_login_session ok totalElapsedMs=${SystemClock.elapsedRealtime() - startedAtMs} urlLength=${result.verificationUriComplete.length} legacy=${result.legacy} expiresAt=${result.expiresAt} expiresAtMs=${expiresAtMillis ?: "-"} pollInterval=${result.pollIntervalSeconds} qrBitmap=${qrBitmap != null} qrElapsedMs=${SystemClock.elapsedRealtime() - qrStartedAtMs}"
                     )
                     _uiState.update {
                         it.copy(
@@ -374,7 +372,7 @@ class AccountViewModel @Inject constructor(
             }
             qrLoginExchangeInFlight = true
             val startedAtMs = SystemClock.elapsedRealtime()
-            Log.d(TAG, "QR_LOGIN[${traceId ?: "-"}] exchange begin code=${code.rawForLog()} nonce=${nonce.rawForLog()} auth=${current.authState.nameForLog()}")
+            Log.d(TAG, "QR_LOGIN[${traceId ?: "-"}] exchange begin auth=${current.authState.nameForLog()}")
             _uiState.update { it.copy(isLoading = true, error = null, qrLoginStatus = context.getString(R.string.qr_login_signing_in)) }
             try {
                 authManager.exchangeTvLoginSession(code = code, deviceNonce = nonce, traceId = traceId).fold(
@@ -404,7 +402,7 @@ class AccountViewModel @Inject constructor(
     }
 
     fun clearQrLoginSession() {
-        Log.d(TAG, "QR_LOGIN[${activeQrLoginTraceId ?: "-"}] clearing session code=${_uiState.value.qrLoginCode.rawForLog()} pollAttempts=$qrLoginPollAttempt exchangeInFlight=$qrLoginExchangeInFlight")
+        Log.d(TAG, "QR_LOGIN[${activeQrLoginTraceId ?: "-"}] clearing session pollAttempts=$qrLoginPollAttempt exchangeInFlight=$qrLoginExchangeInFlight")
         cancelQrLoginPolling()
         activeQrLoginTraceId = null
         qrLoginPollAttempt = 0
@@ -589,7 +587,7 @@ class AccountViewModel @Inject constructor(
         cancelQrLoginPolling()
         val traceId = activeQrLoginTraceId
         qrLoginPollAttempt = 0
-        Log.d(TAG, "QR_LOGIN[${traceId ?: "-"}] polling started intervalSeconds=${_uiState.value.qrLoginPollIntervalSeconds.coerceAtLeast(2)} code=${_uiState.value.qrLoginCode.rawForLog()}")
+        Log.d(TAG, "QR_LOGIN[${traceId ?: "-"}] polling started intervalSeconds=${_uiState.value.qrLoginPollIntervalSeconds.coerceAtLeast(2)}")
         qrLoginPollJob = viewModelScope.launch {
             while (isActive) {
                 val interval = _uiState.value.qrLoginPollIntervalSeconds.coerceAtLeast(2)
@@ -625,7 +623,7 @@ class AccountViewModel @Inject constructor(
         }
         val attempt = ++qrLoginPollAttempt
         val startedAtMs = SystemClock.elapsedRealtime()
-        Log.d(TAG, "QR_LOGIN[${traceId ?: "-"}] poll attempt=$attempt begin code=${code.rawForLog()} nonce=${nonce.rawForLog()}")
+        Log.d(TAG, "QR_LOGIN[${traceId ?: "-"}] poll attempt=$attempt begin")
         authManager.pollTvLoginSession(code = code, deviceNonce = nonce, traceId = traceId, attempt = attempt).fold(
             onSuccess = { result ->
                 val normalizedStatus = result.status.lowercase()
@@ -777,7 +775,7 @@ class AccountViewModel @Inject constructor(
 
 private fun AuthState.nameForLog(): String =
     when (this) {
-        is AuthState.FullAccount -> "FullAccount(${userId.rawForLog()})"
+        is AuthState.FullAccount -> "FullAccount"
         AuthState.Loading -> "Loading"
         AuthState.SignedOut -> "SignedOut"
     }
