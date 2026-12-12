@@ -3,11 +3,11 @@
   "id": "reference.iptv",
   "name": "Live TV",
   "description": "Browse a private playlist by group, check the TV guide, save favorites and switch channels in the player.",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "author": "Nuvio Modular Examples",
   "license": "GPL-3.0-or-later",
   "entry": "main.js",
-  "sha256": "c02aeb8d0262719774bb43934057d52152e42fcea03adb62eb76f2227e590631",
+  "sha256": "60fc6caf20dc3e2ac2f9308de8245447dd790dcef0ad7244eb4d47426f30df7a",
   "minApiVersion": "1.2.0",
   "permissions": [
     "storage",

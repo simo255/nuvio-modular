@@ -126,6 +126,14 @@ test("private lineup filters, pages, guide, favorites and playback queue", async
     await dispatch("event", "play-0");
     assert.equal(media[0].id, "ch17");
     assert.deepEqual(media[0].query.ids, ["ch17"]);
+    await dispatch("event", "recent");
+    assert.match(await render(), /News 17/);
+    assert.match(await render(), /1 channel"/);
+    await dispatch("event", "guide");
+    assert.match(await render(), /Full guide/);
+    await dispatch("event", "clear-recent");
+    await dispatch("event", "recent");
+    assert.match(await render(), /No matching channels/);
     await dispatch("event", "reset");
     await dispatch("event", "search", "News 12");
     assert.match(await render(), /News 12/);

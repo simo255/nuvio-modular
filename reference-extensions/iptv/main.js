@@ -10,11 +10,12 @@ const demo = samplePlaylist.split("#EXTINF:").slice(1).map(part => {
 });
 let favorites = [], search = "", group = "", status = "", offset = 0, groupOffset = 0;
 let favoritesOnly = false, choosingGroup = false, imported = false, page, slots = [], displayed = [];
+let recent = [], recentOnly = false, expandedGuide = true;
 const screen = children => ({ type: "screen", children });
 const text = text => ({ type: "text", text });
 const button = (id, text) => ({ type: "button", id, text, action: { type: "event", target: id } });
 const on = (id, fn) => nuvio.events.on(id, fn);
-const filters = () => ({ group, text: search, ...(favoritesOnly ? { ids: favorites } : {}) });
+const filters = () => ({ group, text: search, ...(favoritesOnly ? { ids: favorites } : recentOnly ? { ids: recent } : {}) });
 
 async function refresh() {
     if (imported) {
@@ -49,6 +50,7 @@ async function publish() {
 
 nuvio.extension.onActivate(async () => {
     favorites = JSON.parse(await nuvio.storage.get("favorites") ?? "[]");
+    recent = JSON.parse(await nuvio.storage.get("recent") ?? "[]");
     imported = (await nuvio.library.list()).size > 0;
     await refresh();
     await publish();
@@ -60,8 +62,14 @@ async function change(fn) {
     await refresh();
 }
 on("search", value => change(() => { search = value.trim(); }));
-on("favorites", () => change(() => { favoritesOnly = !favoritesOnly; }));
-on("reset", () => change(() => { search = ""; group = ""; favoritesOnly = false; }));
+on("favorites", () => change(() => { favoritesOnly = !favoritesOnly; recentOnly = false; }));
+on("recent", () => change(() => { recentOnly = !recentOnly; favoritesOnly = false; }));
+on("clear-recent", async () => {
+    await nuvio.storage.set("recent", "[]");
+    await change(() => { recent = []; recentOnly = false; });
+});
+on("guide", () => { expandedGuide = !expandedGuide; });
+on("reset", () => change(() => { search = ""; group = ""; favoritesOnly = false; recentOnly = false; }));
 on("groups", () => { choosingGroup = !choosingGroup; });
 on("all", () => change(() => { group = ""; choosingGroup = false; }));
 on("next", async () => { offset += 8; await refresh(); });
@@ -85,7 +93,11 @@ for (let i = 0; i < 8; i++) {
     on("play-" + i, async () => {
         const item = displayed[i];
         if (item.url) await nuvio.player.play(item.url, item.title, "hls");
-        else await nuvio.library.play(item.id, filters());
+        else {
+            await nuvio.library.play(item.id, filters());
+            recent = [item.id, ...recent.filter(id => id !== item.id)].slice(0, 32);
+            await nuvio.storage.set("recent", JSON.stringify(recent));
+        }
     });
     on("star-" + i, () => toggle(displayed[i]));
 }
@@ -96,7 +108,7 @@ function clock(seconds) {
 function channelNodes(item, index) {
     const now = Date.now() / 1000;
     const programs = item.programs.filter(p => p.end > now);
-    const lines = programs.map(p => (p.start <= now ? "Now · " : "") +
+    const lines = programs.slice(0, expandedGuide ? 4 : 1).map(p => (p.start <= now ? "Now · " : "") +
         clock(p.start) + "–" + clock(p.end) + "  " + p.title);
     return [
         { type: "heading", text: item.title + " · " + item.group },
@@ -129,12 +141,15 @@ nuvio.ui.registerScreen("home", () => {
     return screen([
         { type: "heading", text: (imported ? group || "All groups" : "Demo channels") + " · " +
             page.total + (page.total === 1 ? " channel" : " channels") },
-        ...(!imported ? [text("Use Extensions > Live TV > Import media library to add your playlist.")] : []),
+        ...(!imported ? [text("Open Sources above to add M3U or Xtream. On older builds use the development import.")] : []),
         { type: "row", children: [
             ...(imported ? [button("groups", "Groups")] : []),
             button("favorites", favoritesOnly ? "Show all" : "Favorites"),
+            ...(imported ? [button("recent", recentOnly ? "All channels" : "Recently opened"),
+                button("guide", expandedGuide ? "Compact guide" : "Full guide")] : []),
             button("reset", "Clear filters"), button("refresh", "Refresh guide")
         ] },
+        ...(recentOnly ? [button("clear-recent", "Clear recently opened channels")] : []),
         ...(status ? [text(status)] : []),
         ...(page.total > 8 ? [{ type: "row", children: [
             ...(offset ? [button("previous", "Previous page")] : []),
