@@ -1,5 +1,9 @@
 package com.nuvio.tv.ui.screens.home
 
+import com.nuvio.tv.extensions.EXTENSION_HOME_KEY
+import com.nuvio.tv.extensions.ExtensionHomeLinks
+import com.nuvio.tv.extensions.extensionHomeLinks
+
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 import androidx.activity.compose.BackHandler
@@ -523,6 +527,7 @@ fun ClassicHomeContent(
         updatesPausedProvider = { isVerticalScrollingState.value },
         modifier = Modifier.fillMaxSize()
     )
+    val extensionLinks = extensionHomeLinks()
     LazyColumn(
         state = columnListState,
         modifier = Modifier
@@ -942,6 +947,9 @@ fun ClassicHomeContent(
 
                 is HomeRow.PlaceholderCatalog -> { }
             }
+        }
+        if (extensionLinks.isNotEmpty()) item(EXTENSION_HOME_KEY) {
+            ExtensionHomeLinks(extensionLinks, rowFocusRequesters.getOrPut(EXTENSION_HOME_KEY) { FocusRequester() })
         }
     }
     }

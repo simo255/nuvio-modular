@@ -52,6 +52,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
@@ -189,6 +192,11 @@ import com.nuvio.tv.ui.components.ProfileAvatarCircle
 import com.nuvio.tv.ui.components.RewatchPromptOverlay
 import com.nuvio.tv.ui.navigation.LocalNavViewModelStoreOwner
 import com.nuvio.tv.ui.navigation.NuvioNavHost
+import com.nuvio.tv.extensions.EXTENSIONS_ROUTE
+import com.nuvio.tv.extensions.EXTENSION_SCREEN
+import com.nuvio.tv.extensions.ExtensionHost
+import com.nuvio.tv.extensions.LocalExtensionHost
+import com.nuvio.tv.extensions.extensionRoute
 import com.nuvio.tv.ui.navigation.Screen
 import com.nuvio.tv.ui.navigation.rememberNavSessionViewModelStoreOwner
 import com.nuvio.tv.ui.screens.party.PartyEffects
@@ -310,6 +318,9 @@ open class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var profileManager: ProfileManager
+
+    @Inject
+    internal lateinit var extensionHost: dagger.Lazy<ExtensionHost>
 
     @Inject
     lateinit var authManager: AuthManager
@@ -956,7 +967,14 @@ open class MainActivity : ComponentActivity() {
                     val navViewModelStoreOwner = rememberNavSessionViewModelStoreOwner(navController)
                     var optimisticRoute by remember { mutableStateOf<String?>(null) }
                     val navBackStackEntry by navController.currentBackStackEntryAsState()
-                    val actualRoute = navBackStackEntry?.destination?.route
+                    val actualRoute = navBackStackEntry?.let { entry ->
+                        if (entry.destination.route == EXTENSION_SCREEN) {
+                            extensionRoute(
+                                entry.arguments?.getString("extensionId").orEmpty(),
+                                entry.arguments?.getString("screenId").orEmpty()
+                            )
+                        } else entry.destination.route
+                    }
                     val currentRoute = optimisticRoute ?: actualRoute
                     startupDestination = startupDestinationForRoute(actualRoute ?: startDestination)
 
@@ -1160,7 +1178,35 @@ open class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    val rootRoutes = remember(discoverLocation, hideCalendar) {
+                    val modularHost = if (BuildConfig.FEATURE_MODULAR_EXTENSIONS) extensionHost.get() else null
+                    val modularDrawerItems = if (modularHost != null) {
+                        val modularState by modularHost.registry.state.collectAsState()
+                        LaunchedEffect(modularHost) {
+                            try {
+                                modularHost.registry.initialize()
+                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                Log.w("NuvioExtensions", "Extension registry is unavailable")
+                            }
+                        }
+                        remember(modularState, activeProfileId) {
+                            buildList {
+                                add(DrawerItem(EXTENSIONS_ROUTE, "Extensions", icon = Icons.Default.Extension))
+                                if (!modularState.safeMode) {
+                                    modularState.extensions.toSortedMap().values
+                                        .filter { it.grant(activeProfileId) != null }
+                                        .forEach { entry ->
+                                            entry.current.manifest.contributes.sidebar.forEach { item ->
+                                                add(DrawerItem(extensionRoute(entry.current.manifest.id, item.screen),
+                                                    item.label, icon = Icons.Default.Extension))
+                                            }
+                                        }
+                                }
+                            }
+                        }
+                    } else emptyList()
+                    val rootRoutes = remember(discoverLocation, hideCalendar, modularDrawerItems) {
                         buildSet {
                             add(Screen.Home.route)
                             add(Screen.Search.route)
@@ -1172,6 +1218,7 @@ open class MainActivity : ComponentActivity() {
                             if (discoverLocation == DiscoverLocation.IN_SIDEBAR) {
                                 add(Screen.Discover.route)
                             }
+                            modularDrawerItems.forEach { add(it.route) }
                         }
                     }
 
@@ -1189,7 +1236,8 @@ open class MainActivity : ComponentActivity() {
                         strNavCalendar,
                         strNavSettings,
                         discoverLocation,
-                        hideCalendar
+                        hideCalendar,
+                        modularDrawerItems
                     ) {
                         buildList {
                             add(
@@ -1238,6 +1286,7 @@ open class MainActivity : ComponentActivity() {
                                     iconRes = R.raw.sidebar_settings
                                 )
                             )
+                            addAll(modularDrawerItems)
                         }
                     }
                     val selectedDrawerRoute = drawerItems.firstOrNull { item ->
@@ -1296,7 +1345,10 @@ open class MainActivity : ComponentActivity() {
                             hasSelectedProfileThisSession = false
                         }
                         Box(modifier = Modifier.fillMaxSize()) {
-                            CompositionLocalProvider(LocalNavViewModelStoreOwner provides navViewModelStoreOwner) {
+                            CompositionLocalProvider(
+                                LocalNavViewModelStoreOwner provides navViewModelStoreOwner,
+                                LocalExtensionHost provides modularHost
+                            ) {
                                 if (modernSidebarEnabled) {
                                     ModernSidebarScaffold(
                                         longPressBackHeld = longPressBackHeld,
@@ -1693,6 +1745,7 @@ private fun LegacySidebarScaffold(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .fillMaxWidth()
+                                .then(if (BuildConfig.FEATURE_MODULAR_EXTENSIONS) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                         ) {
                             Spacer(modifier = Modifier.height(30.dp))
                             if (showProfileSelector && activeProfileName.isNotEmpty()) {

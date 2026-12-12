@@ -188,6 +188,7 @@ android {
     productFlavors {
         create("full") {
             dimension = "distribution"
+            buildConfigField("boolean", "FEATURE_MODULAR_EXTENSIONS", "true")
             buildConfigField("boolean", "FEATURE_PLUGINS_ENABLED", "true")
             buildConfigField("boolean", "FEATURE_IN_APP_UPDATES_ENABLED", "true")
             buildConfigField("boolean", "FEATURE_IN_APP_TRAILERS_ENABLED", "true")
@@ -197,6 +198,7 @@ android {
         }
         create("playstore") {
             dimension = "distribution"
+            buildConfigField("boolean", "FEATURE_MODULAR_EXTENSIONS", "false")
             applicationId = "com.nuvio.app"
             buildConfigField("boolean", "FEATURE_PLUGINS_ENABLED", "false")
             buildConfigField("boolean", "FEATURE_IN_APP_UPDATES_ENABLED", "false")
@@ -476,6 +478,8 @@ val downloadAudioSyncRuntime by tasks.registering {
 }
 
 dependencies {
+    implementation(project(":extension-engine"))
+    add("fullImplementation", "androidx.javascriptengine:javascriptengine:1.1.1")
     implementation(files(sherpaOnnxAar).builtBy(downloadAudioSyncRuntime))
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     val composeBom = platform("androidx.compose:compose-bom:2026.05.01")

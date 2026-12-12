@@ -8,6 +8,13 @@ import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import com.nuvio.tv.R
 import com.nuvio.tv.LocalRootContentInset
+import com.nuvio.tv.BuildConfig
+import com.nuvio.tv.extensions.EXTENSION_SCREEN
+import com.nuvio.tv.extensions.EXTENSIONS_ROUTE
+import com.nuvio.tv.extensions.ExtensionManagerScreen
+import com.nuvio.tv.extensions.ExtensionScreen
+import com.nuvio.tv.extensions.LocalExtensionNavigation
+import com.nuvio.tv.extensions.extensionRoute
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import com.nuvio.tv.core.player.LocalBackgroundTrailerController
@@ -86,7 +93,10 @@ fun NuvioNavHost(
         // composed under, so use the session store when MainActivity provides one.
         val navViewModelStoreOwner = LocalNavViewModelStoreOwner.current
             ?: checkNotNull(LocalViewModelStoreOwner.current)
-        CompositionLocalProvider(LocalViewModelStoreOwner provides navViewModelStoreOwner) {
+        CompositionLocalProvider(
+            LocalViewModelStoreOwner provides navViewModelStoreOwner,
+            LocalExtensionNavigation provides { route -> navController.navigate(route) { launchSingleTop = true } }
+        ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 LocalBackgroundTrailerController.current?.let { controller ->
                     BackgroundTrailerLayer(controller = controller)
@@ -211,6 +221,28 @@ private fun PlaybackNavHost(
             }
         }
     ) {
+        if (BuildConfig.FEATURE_MODULAR_EXTENSIONS) {
+            rootComposable(EXTENSIONS_ROUTE) {
+                ExtensionManagerScreen { id, screen -> navController.navigate(extensionRoute(id, screen)) }
+            }
+            composable(
+                EXTENSION_SCREEN,
+                arguments = listOf(
+                    navArgument("extensionId") { type = NavType.StringType },
+                    navArgument("screenId") { type = NavType.StringType }
+                )
+            ) { entry ->
+                val id = entry.arguments?.getString("extensionId").orEmpty()
+                val screen = entry.arguments?.getString("screenId").orEmpty()
+                Box(Modifier.padding(start = LocalRootContentInset.current)) {
+                    ExtensionScreen(
+                        id, screen,
+                        open = { navController.navigate(extensionRoute(id, it)) { launchSingleTop = true } },
+                        back = { navController.popBackStack() }
+                    )
+                }
+            }
+        }
         composable(Screen.ExperienceModeSelection.route) {
             ExperienceModeSelectionScreen(
                 onContinue = { mode ->

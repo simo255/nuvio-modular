@@ -69,6 +69,23 @@ import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
 
 internal class PlayerMediaSourceFactory(private val context: Context) {
+    // Extension media must keep every load on the restricted network transport.
+    fun createExtensionMediaSource(
+        url: String,
+        title: String,
+        hls: Boolean,
+        client: OkHttpClient
+    ): MediaSource {
+        val item = MediaItem.Builder()
+            .setUri(url)
+            .setMediaMetadata(androidx.media3.common.MediaMetadata.Builder().setTitle(title).build())
+            .apply { if (hls) setMimeType(MimeTypes.APPLICATION_M3U8) }
+            .build()
+        val dataSource = OkHttpDataSource.Factory(client)
+        return if (hls) HlsMediaSource.Factory(dataSource).createMediaSource(item)
+            else androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(dataSource).createMediaSource(item)
+    }
+
     private var customExtractorsFactory: ExtractorsFactory? = null
     private var customSubtitleParserFactory: SubtitleParser.Factory? = null
     // Blu-ray clips use their own extractors instead of customExtractorsFactory; this lets the

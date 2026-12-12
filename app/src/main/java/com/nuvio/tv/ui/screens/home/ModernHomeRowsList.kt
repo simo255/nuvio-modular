@@ -1,5 +1,9 @@
 package com.nuvio.tv.ui.screens.home
 
+import com.nuvio.tv.extensions.EXTENSION_HOME_KEY
+import com.nuvio.tv.extensions.ExtensionHomeLinks
+import com.nuvio.tv.extensions.extensionHomeLinks
+
 import com.nuvio.tv.domain.model.catalogRowLegacyKey
 import com.nuvio.tv.ui.theme.NuvioTheme
 
@@ -274,6 +278,7 @@ internal fun ModernHomeRowsList(
         targetOffset = sharedPlaceholderShimmerOffsetState
     )
     val lastRapidNavRowKeyRef = remember { arrayOfNulls<String>(1) }
+    val extensionLinks = extensionHomeLinks()
 
     CompositionLocalProvider(
         LocalBringIntoViewSpec provides verticalRowBringIntoViewSpec,
@@ -303,6 +308,7 @@ internal fun ModernHomeRowsList(
                         event.key == Key.DirectionDown &&
                         effectiveExpandEnabled &&
                         expandedCatalogFocusKey.value != null &&
+                        extensionLinks.isEmpty() &&
                         activeRowKey.value == lastRowKey
                     ) return@onPreviewKeyEvent true
                     val blockKey = if (layoutDirection == LayoutDirection.Rtl)
@@ -491,6 +497,11 @@ internal fun ModernHomeRowsList(
                         StableRef(mutableMapOf())
                     }
                 )
+            }
+            if (extensionLinks.isNotEmpty()) item(EXTENSION_HOME_KEY) {
+                ExtensionHomeLinks(extensionLinks, rowFocusRequesters.getOrPut(EXTENSION_HOME_KEY) { FocusRequester() }) {
+                    onExpandedCatalogFocusKeyChange(null)
+                }
             }
         }
     }
