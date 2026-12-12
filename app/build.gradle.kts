@@ -229,8 +229,14 @@ android {
     buildTypes {
         debug {
             signingConfig = signingConfigs.getByName("release")
-            isDebuggable = parseBooleanProperty(providers.gradleProperty("debuggable").orNull)
-            isMinifyEnabled = false
+            // Keep the development package, signer and account configuration for TV upgrades.
+            val optimizeForTv = parseBooleanProperty(providers.gradleProperty("optimizeForTv").orNull)
+            isDebuggable = !optimizeForTv && parseBooleanProperty(providers.gradleProperty("debuggable").orNull)
+            isMinifyEnabled = optimizeForTv
+            isShrinkResources = optimizeForTv
+            if (optimizeForTv) {
+                proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            }
 
             buildConfigField("boolean", "IS_DEBUG_BUILD", "true")
             buildConfigField("String", "SENTRY_ENVIRONMENT", buildConfigString("debug"))

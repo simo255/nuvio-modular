@@ -14,7 +14,12 @@ Review each package's origin and permissions before installing. The six [example
 
 ### Build and develop
 
-Use JDK 17, Android SDK 36 and the [Full build workflow](.github/workflows/modular-upstream-check.yml) for native prerequisites and local signing. For official account sign-in, set `NUVIO_SUPABASE_URL` and `NUVIO_SUPABASE_ANON_KEY` in ignored `local.dev.properties` using the public client configuration described in [local.example.properties](local.example.properties). Run `./gradlew -Pdebuggable=true :app:assembleFullDebug`.
+Use JDK 17, Android SDK 36 and the [Full build workflow](.github/workflows/modular-upstream-check.yml) for native prerequisites and local signing. For official account sign-in, set `NUVIO_SUPABASE_URL` and `NUVIO_SUPABASE_ANON_KEY` in ignored `local.dev.properties` using the public client configuration described in [local.example.properties](local.example.properties).
+
+- For everyday TV use, run `./gradlew -PoptimizeForTv=true :app:assembleFullDebug`. This enables R8 optimization and resource shrinking and disables debugging, including ADB package and playlist imports.
+- For development and ADB imports, run `./gradlew -Pdebuggable=true :app:assembleFullDebug`. Omit `-PoptimizeForTv` because it takes precedence.
+
+Both builds use the same development package and account configuration. Keep the same signing key and use `adb install -r` to switch builds while retaining app data.
 
 [SDK reference](docs/SDK_REFERENCE.md) · [Developer guide](docs/EXTENSION_DEVELOPMENT_GUIDE.md) · [Security](docs/SECURITY_MODEL.md) · [Tests](docs/TEST_REPORT.md) · [Limitations](docs/KNOWN_LIMITATIONS.md)
 
