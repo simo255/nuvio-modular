@@ -13,7 +13,7 @@ import java.security.spec.ECParameterSpec
 import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 
-const val API_VERSION = "1.1.0"
+const val API_VERSION = "1.2.0"
 const val MAX_MANIFEST_BYTES = 24 * 1024
 const val MAX_SCRIPT_BYTES = 128 * 1024
 
@@ -28,7 +28,7 @@ enum class Capability(val id: String, val permission: String? = null) {
     EVENTS("events"), NAVIGATION("navigation"), LOGGER("logger"),
     STORAGE("storage", "storage"), HTTP("http", "network"), PLAYER("player", "player.play"),
     SETTINGS("settings", "storage"), NOTIFICATIONS("notifications", "notifications"), HOME("home", "home.rows"),
-    CATALOG("catalog", "catalog.publish");
+    CATALOG("catalog", "catalog.publish"), LIBRARY("library", "library.read");
 
     companion object {
         val permissions = entries.mapNotNull { it.permission }.toSet()
@@ -158,6 +158,9 @@ fun validateManifest(manifest: Manifest) {
     require(manifest.permissions.size == manifest.permissions.toSet().size &&
         manifest.permissions.all(Capability.permissions::contains)) { "Invalid permission list" }
     val origins = manifest.network.allowedOrigins
+    if ("library.read" in manifest.permissions) {
+        require("player.play" in manifest.permissions && "network" !in manifest.permissions)
+    }
     require(origins.size <= 12 && origins.distinct().size == origins.size &&
         origins.all { runCatching { publicUrl(it).origin() == it }.getOrDefault(false) }) { "Invalid HTTPS origin list" }
     require(origins.isNotEmpty() == manifest.permissions.any { it == "network" || it == "player.play" }) {

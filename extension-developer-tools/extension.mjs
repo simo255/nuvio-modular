@@ -38,7 +38,9 @@ function validateRelations(manifest) {
     ensure([...sidebar, ...home].every(({ screen }) => screens.some(({ id }) => id === screen)),
         "Manifest links must target declared screens");
     const track = manifest.minApiVersion.split("+", 1)[0];
-    ensure(/^1\.(?:0\.\d+|1\.0)(?:-|$)/.test(track), "Incompatible SDK version");
+    ensure(/^1\.(?:[01]\.\d+|2\.0)(?:-|$)/.test(track), "Incompatible SDK version");
+    ensure(!permissions.includes("library.read") || (permissions.includes("player.play") && !permissions.includes("network")),
+        "Library access requires playback and excludes general HTTP");
 }
 
 function checkKey(key) {

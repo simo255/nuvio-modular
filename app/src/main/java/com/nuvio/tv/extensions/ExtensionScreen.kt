@@ -27,6 +27,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
@@ -187,9 +194,25 @@ private fun NativeExtensionNode(node: ScreenNode, busy: Boolean, onAction: (Scre
         }
         "input" -> {
             var value by rememberSaveable(node.id, node.value) { mutableStateOf(node.value.orEmpty()) }
+            val keyboard = LocalSoftwareKeyboardController.current
+            val focus = LocalFocusManager.current
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(value, { value = it.take(160) }, label = { Text(text) }, singleLine = true,
-                    modifier = Modifier.weight(1f))
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = {
+                        keyboard?.hide()
+                        onAction(checkNotNull(node.action), value)
+                    }),
+                    modifier = Modifier.weight(1f).onPreviewKeyEvent {
+                        val native = it.nativeKeyEvent
+                        val direction = when (native.keyCode) {
+                            android.view.KeyEvent.KEYCODE_DPAD_UP -> FocusDirection.Up
+                            android.view.KeyEvent.KEYCODE_DPAD_DOWN -> FocusDirection.Down
+                            else -> null
+                        }
+                        if (direction == null || native.action != android.view.KeyEvent.ACTION_DOWN) false
+                        else { keyboard?.hide(); focus.moveFocus(direction) }
+                    })
                 Button(onClick = { onAction(checkNotNull(node.action), value) }, enabled = !busy) { Text("Apply") }
             }
         }

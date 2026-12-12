@@ -4,6 +4,8 @@ import android.content.Context
 import android.util.AtomicFile
 import com.nuvio.extensions.ExtensionPackage
 import com.nuvio.extensions.CatalogLink
+import com.nuvio.extensions.MediaLibrary
+import com.nuvio.extensions.parseLibrary
 import com.nuvio.extensions.validateCatalog
 import com.nuvio.extensions.Grants
 import com.nuvio.extensions.Version
@@ -134,7 +136,7 @@ internal class ExtensionRegistry @Inject constructor(@ApplicationContext context
         val installed = checkNotNull(snapshot.extensions[id])
         check(installed.current == expected)
         save(snapshot.copy(extensions = snapshot.extensions - id))
-        installed.profiles.values.forEach { storageFile(it.storageId).delete() }
+        installed.profiles.values.forEach(::eraseData)
     }
 
     suspend fun deleteProfile(profile: Int) = access {
@@ -145,7 +147,7 @@ internal class ExtensionRegistry @Inject constructor(@ApplicationContext context
                 entry.copy(profiles = entry.profiles - profile, catalogs = entry.catalogs - profile)
             }
             save(snapshot.copy(extensions = extensions))
-            removed.forEach { storageFile(it.storageId).delete() }
+            removed.forEach(::eraseData)
         }
     }
 
@@ -157,7 +159,7 @@ internal class ExtensionRegistry @Inject constructor(@ApplicationContext context
                 entry.copy(profiles = emptyMap(), catalogs = emptyMap())
             }
             save(snapshot.copy(extensions = extensions))
-            removed.forEach { storageFile(it.storageId).delete() }
+            removed.forEach(::eraseData)
         }
     }
 
@@ -203,6 +205,46 @@ internal class ExtensionRegistry @Inject constructor(@ApplicationContext context
         require(updated.size <= 64 && payload.size <= 48 * 1024) { "Storage quota exceeded" }
         write(file, payload)
         value
+    }
+
+    private fun eraseData(grant: ProfileGrant) {
+        storageFile(grant.storageId).delete()
+        libraryFile(grant.storageId).delete()
+    }
+
+    private fun libraryFile(id: String): AtomicFile {
+        UUID.fromString(id)
+        return AtomicFile(File(root, "library-$id.bin"))
+    }
+
+    private fun checkLibrary(token: ExtensionAccess): String {
+        check(active(token.extension.manifest.id, token.profile) == token)
+        require("library.read" in token.extension.manifest.permissions)
+        return token.approval.storageId
+    }
+
+    suspend fun library(token: ExtensionAccess): MediaLibrary = access {
+        val id = checkLibrary(token)
+        val file = libraryFile(id)
+        try {
+            parseLibrary(LibraryCipher.open(id, file.readFully()))
+        } catch (missing: FileNotFoundException) {
+            if (file.baseFile.exists()) throw missing
+            MediaLibrary(emptyList())
+        }
+    }
+
+    suspend fun replaceLibrary(token: ExtensionAccess, bytes: ByteArray?) = access {
+        val id = checkLibrary(token)
+        val file = libraryFile(id)
+        if (bytes != null) parseLibrary(bytes)
+        val snapshot = state.value
+        val name = token.extension.manifest.id
+        val installed = snapshot.extensions.getValue(name)
+        val renewed = token.approval.copy(authorization = UUID.randomUUID().toString())
+        replace(snapshot, name, installed.copy(profiles = installed.profiles + (token.profile to renewed),
+            catalogs = installed.catalogs - token.profile))
+        if (bytes == null) file.delete() else write(file, LibraryCipher.seal(id, bytes))
     }
 
     private fun storageFile(id: String): AtomicFile {

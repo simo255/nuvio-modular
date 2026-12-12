@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -46,7 +47,8 @@ internal fun ExtensionHomeLinks(links: List<ExtensionHomeLink>, focus: FocusRequ
     val navigate = LocalExtensionNavigation.current ?: return
     Column(Modifier.padding(horizontal = 32.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("From your extensions", style = MaterialTheme.typography.titleLarge)
-        LazyRow(Modifier.focusRequester(focus), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyRow(Modifier.focusRequester(focus), contentPadding = PaddingValues(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(links, key = { it.route }) { link ->
                 val modifier = Modifier.widthIn(max = 320.dp).onFocusChanged { if (it.isFocused) onFocus() }
                 Button(onClick = { navigate(link.route) }, modifier = modifier) {

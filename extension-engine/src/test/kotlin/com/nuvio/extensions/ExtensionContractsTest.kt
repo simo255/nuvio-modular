@@ -24,7 +24,7 @@ class ExtensionContractsTest {
         val json = extensionJson.encodeToString(Manifest.serializer(), manifest)
         assertEquals(manifest, parseManifest(json.encodeToByteArray()))
         val traversal = manifest.copy(entry = "../main.js")
-        val futureSdk = manifest.copy(minApiVersion = "1.2.0")
+        val futureSdk = manifest.copy(minApiVersion = "1.3.0")
         val unsupportedPermission = manifest.copy(permissions = listOf("android"))
         val invalidSidebar = manifest.copy(contributes = manifest.contributes.copy(
             sidebar = listOf(SidebarContribution("main", "Example", "missing"))
@@ -45,6 +45,25 @@ class ExtensionContractsTest {
         for (bad in listOf(listOf(link, link), listOf(link.copy(screen = "missing")), listOf(link.copy(title = "a\nb")))) {
             assertThrows(IllegalArgumentException::class.java) { validateCatalog(full, bad) }
         }
+    }
+
+    @Test fun privateMediaFiltersAndRedactsPlaybackLocations() {
+        val rows = (1..21).map { index ->
+            LibraryItem("c$index", "Station $index", if (index % 2 == 0) "Even" else "Odd",
+                "https://example.com/private/token/$index", "hls",
+                listOf(Program("Past", 1, 2), Program("Current", 2, 8), Program("Next", 8, 12)))
+        }
+        val data = MediaLibrary(rows)
+        val page = data.page(LibraryQuery(group = "Odd", offset = 8), 5)
+        assertEquals(11, page.total)
+        assertEquals(3, page.items.size)
+        assertEquals(listOf("Current", "Next"), page.items.first().programs.map { it.title })
+        assertFalse(extensionJson.encodeToString(LibraryPage.serializer(), page).contains("private"))
+        assertEquals(listOf("c1"), data.select(LibraryQuery(text = "STATION 1", ids = listOf("c1", "c2"))).map { it.id })
+        assertTrue(data.select(LibraryQuery(ids = emptyList())).isEmpty())
+        assertThrows(IllegalArgumentException::class.java) { MediaLibrary(rows + rows.first()) }
+        assertThrows(IllegalArgumentException::class.java) { MediaLibrary(listOf(rows.first().copy(url = "http://localhost"))) }
+        assertThrows(IllegalArgumentException::class.java) { data.page(LibraryQuery(offset = -1), 0) }
     }
 
     @Test fun comparesSemanticVersionsAccordingToPrecedence() {

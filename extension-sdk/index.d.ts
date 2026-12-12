@@ -12,6 +12,11 @@ type NuvioNode =
 
 type NuvioScreen = { type: "screen"; children: NuvioNode[] };
 type NuvioAwaitable<T> = T | Promise<T>;
+type LibraryQuery = { group?: string; text?: string; ids?: string[]; offset?: number; groupOffset?: number };
+type LibraryItem = {
+    id: string; title: string; group: string;
+    programs: { title: string; start: number; end: number }[];
+};
 
 declare const nuvio: {
     readonly extension: {
@@ -31,6 +36,12 @@ declare const nuvio: {
     readonly settings: { get(key: string): Promise<string | null>; set(key: string, value: string): Promise<string> };
     readonly http: { get(url: string): Promise<{ status: number; text: string }> };
     readonly catalog: { publish(items: { title: string; screen: string; home?: boolean }[]): Promise<null> };
+    readonly library: {
+        list(query?: LibraryQuery): Promise<{
+            size: number; total: number; groupCount: number; groups: string[]; items: LibraryItem[];
+        }>;
+        play(id: string, query?: LibraryQuery): Promise<null>;
+    };
     readonly player: { play(url: string, title: string, format?: "hls" | "progressive"): Promise<null> };
     readonly notifications: { show(text: string): Promise<null> };
     readonly logger: { log(text: string): Promise<null> };

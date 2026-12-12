@@ -4,6 +4,9 @@ import android.content.Context
 import com.nuvio.extensions.API_VERSION
 import com.nuvio.extensions.Capability
 import com.nuvio.extensions.ExtensionNetwork
+import com.nuvio.extensions.MediaLibrary
+import com.nuvio.extensions.LibraryItem
+import com.nuvio.extensions.LibraryQuery
 import com.nuvio.extensions.RuntimeReply
 import com.nuvio.extensions.boundedJson
 import com.nuvio.extensions.extensionJson
@@ -21,13 +24,15 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
 
 internal interface ScriptSandbox : AutoCloseable {
     suspend fun evaluate(source: String): String
 }
 
-internal data class ExtensionMedia(val url: String, val title: String, val format: String)
+internal class ExtensionMedia(val url: String, val title: String, val format: String,
+    val queue: List<LibraryItem> = emptyList(), val index: Int = 0)
 
 internal class ExtensionSession(
     private val sandbox: ScriptSandbox,
@@ -43,6 +48,7 @@ internal class ExtensionSession(
     private var lastLog = 0L
     private var lastNotification = 0L
     private var catalogWrites = 0
+    private var library: MediaLibrary? = null
 
     suspend fun start(context: Context) {
         val bootstrap = withContext(Dispatchers.IO) {
@@ -91,7 +97,7 @@ internal class ExtensionSession(
                         val method = requireNotNull(reply.method)
                         val response = try {
                             val canPlay = kind == "event" && !mediaRequested
-                            if (method == "player.play") mediaRequested = true
+                            if (method == "player.play" || method == "library.play") mediaRequested = true
                             dispatchCapability(method, reply.argument, canPlay)
                         } catch (cancelled: CancellationException) {
                             throw cancelled
@@ -114,6 +120,25 @@ internal class ExtensionSession(
     private suspend fun dispatchCapability(method: String, raw: JsonElement?, canPlay: Boolean): JsonElement {
         val argument = raw as? JsonObject ?: error("Invalid capability parameters")
         return when (method) {
+            "library.list", "library.play" -> {
+                requireGrant("library.read")
+                val data = library ?: registry.library(access).also { library = it }
+                val query = extensionJson.decodeFromJsonElement<LibraryQuery>(argument.getValue("query"))
+                if (method == "library.list") {
+                    withContext(Dispatchers.Default) {
+                        extensionJson.encodeToJsonElement(data.page(query, System.currentTimeMillis() / 1000))
+                    }
+                } else {
+                    requireGrant("player.play")
+                    require(canPlay)
+                    val id = argument.string("id", 32)
+                    val queue = data.select(query)
+                    val index = queue.indexOfFirst { it.id == id }
+                    val item = queue[index]
+                    onMedia(ExtensionMedia(item.url, item.title, item.format, queue, index))
+                    JsonNull
+                }
+            }
             "catalog.publish" -> {
                 requireGrant("catalog.publish")
                 require(++catalogWrites <= 32)

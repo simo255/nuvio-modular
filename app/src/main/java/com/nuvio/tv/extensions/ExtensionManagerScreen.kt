@@ -33,6 +33,8 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.nuvio.extensions.ExtensionPackage
 import com.nuvio.extensions.MAX_LOCAL_PACKAGE_BYTES
+import com.nuvio.extensions.MAX_LIBRARY_BYTES
+import com.nuvio.extensions.parseLibrary
 import com.nuvio.extensions.MarketplaceEntry
 import com.nuvio.extensions.MarketplaceIndex
 import com.nuvio.extensions.Version
@@ -46,6 +48,7 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 
 private data class PendingApproval(val pkg: ExtensionPackage, val installed: ExtensionPackage?)
+private class LibraryReview(val token: ExtensionAccess, val bytes: ByteArray?, val summary: String)
 
 @Composable
 internal fun ExtensionManagerScreen(open: (String, String) -> Unit) {
@@ -64,6 +67,7 @@ internal fun ExtensionManagerScreen(open: (String, String) -> Unit) {
     var status by remember { mutableStateOf<String?>(null) }
     var action by remember(profile) { mutableStateOf<PendingApproval?>(null) }
     var uninstall by remember(profile) { mutableStateOf<ExtensionPackage?>(null) }
+    var libraryReview by remember(profile) { mutableStateOf<LibraryReview?>(null) }
     val primary = profile == 1
 
     suspend fun refreshIndexes() {
@@ -280,6 +284,31 @@ internal fun ExtensionManagerScreen(open: (String, String) -> Unit) {
                             onClick = { requestInstall(pkg.source, pkg) }, enabled = !busy
                         ) { Text("Check for update") }
                     }
+                    if (active && !snapshot.safeMode && "library.read" in manifest.permissions &&
+                        BuildConfig.IS_DEBUG_BUILD && BuildConfig.DEBUG && primary) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(enabled = !busy, onClick = {
+                                runOperation("Stage a valid private media library from ADB first.") {
+                                    val token = checkNotNull(host.registry.active(manifest.id, profile))
+                                    val review = withContext(Dispatchers.IO) {
+                                        val file = context.cacheDir.resolve("media-library.json")
+                                        require(file.length() in 1L..MAX_LIBRARY_BYTES.toLong())
+                                        val bytes = file.readBytes()
+                                        check(file.delete())
+                                        val parsed = parseLibrary(bytes)
+                                        LibraryReview(token, bytes, "${parsed.items.size} items · " + parsed.origins.joinToString(", "))
+                                    }
+                                    check(host.canUse(token))
+                                    libraryReview = review
+                                }
+                            }) { Text("Import media library") }
+                            Button(enabled = !busy, onClick = {
+                                host.registry.active(manifest.id, profile)?.let {
+                                    libraryReview = LibraryReview(it, null, "Remove private media and guide from this profile?")
+                                }
+                            }) { Text("Clear library") }
+                        }
+                    }
                     if (primary) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         record.previous?.let { previous ->
                             Button(onClick = {
@@ -293,6 +322,20 @@ internal fun ExtensionManagerScreen(open: (String, String) -> Unit) {
         }
     }
 
+    libraryReview?.let { review ->
+        ConfirmExtensionAction(review.token.extension.manifest.name,
+            if (review.bytes == null) "Remove" else "Replace library", { libraryReview = null }, {
+                libraryReview = null
+                runOperation("Could not change the media library.") {
+                    check(host.canUse(review.token))
+                    host.registry.replaceLibrary(review.token, review.bytes)
+                    status = "Library updated. Open the extension to refresh its catalog."
+                }
+            }) {
+            Text(review.summary)
+            if (review.bytes != null) Text("Share titles, groups and schedule with this extension and allow native playback from these origins.")
+        }
+    }
     action?.let { pending ->
         val manifest = pending.pkg.manifest
         val activate = pending.pkg == pending.installed

@@ -64,11 +64,12 @@
           "player.play",
           "notifications",
           "home.rows",
-          "catalog.publish"
+          "catalog.publish",
+          "library.read"
         ]
       },
       "minItems": 0,
-      "maxItems": 6,
+      "maxItems": 7,
       "uniqueItems": true
     },
     "network": {

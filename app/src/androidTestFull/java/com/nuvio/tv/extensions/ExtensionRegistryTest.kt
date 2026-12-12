@@ -119,6 +119,36 @@ class ExtensionRegistryTest {
         }
     }
 
+    @Test fun privateLibrarySurvivesRestartAndStaysProfileScoped() = runBlocking {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        val root = File(app.cacheDir, "media-${UUID.randomUUID()}")
+        val context = object : ContextWrapper(app) {
+            override fun getNoBackupFilesDir(): File = root
+        }
+        try {
+            val registry = ExtensionRegistry(context)
+            val base = packageVersion("1.0.0", true)
+            val pkg = base.copy(manifest = base.manifest.copy(permissions = listOf("library.read", "player.play")))
+            val id = pkg.manifest.id
+            registry.install(pkg, 1, null)
+            registry.setEnabled(id, 2, pkg, true)
+            val token = checkNotNull(registry.active(id, 1))
+            val content = """[{"id":"news","group":"Local","title":"News","url":"https://example.com/private-path","format":"hls"}]"""
+            registry.replaceLibrary(token, content.encodeToByteArray())
+            assertTrue(runCatching { registry.library(token) }.isFailure)
+            assertFalse(root.walk().first { it.extension == "bin" }.readText().contains("private-path"))
+            val next = ExtensionRegistry(context)
+            next.initialize()
+            val current = checkNotNull(next.active(id, 1))
+            assertEquals("news", next.library(current).items.single().id)
+            assertTrue(next.library(checkNotNull(next.active(id, 2))).items.isEmpty())
+            next.replaceLibrary(current, null)
+            assertFalse(root.walk().any { it.extension == "bin" })
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
     @Test fun independentlyPackagedScriptCanRenderAndPersistAnAction() = runBlocking {
         assumeTrue(ScriptSandboxFactory.supported())
         val app = InstrumentationRegistry.getInstrumentation().targetContext
