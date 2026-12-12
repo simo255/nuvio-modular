@@ -1,3 +1,25 @@
+# Nuvio Modular
+
+Community fork of [NuvioTV](https://github.com/NuvioMedia/NuvioTV) for Android TV. The GitHub **Full** build adds isolated JavaScript extensions, native TV controls, profile permissions, local catalogs and playback queues. This fork is experimental. The upstream releases linked further down do not include these changes.
+
+### Try the extensions
+
+In **Extensions → Marketplace → Add repository**, enter the [community index](https://raw.githubusercontent.com/simo255/nuvio-modular/main/reference-extensions/index.json).
+
+```text
+https://raw.githubusercontent.com/simo255/nuvio-modular/main/reference-extensions/index.json
+```
+
+Review each package's origin and permissions before installing. The six [examples](reference-extensions/) are unsigned. [Live TV setup](docs/IPTV.md) covers the optional private playlist import for debuggable builds.
+
+### Build and develop
+
+Use JDK 17, Android SDK 36 and the [Full build workflow](.github/workflows/modular-upstream-check.yml) for native prerequisites and local signing. For official account sign-in, set `NUVIO_SUPABASE_URL` and `NUVIO_SUPABASE_ANON_KEY` in ignored `local.dev.properties` using the public client configuration described in [local.example.properties](local.example.properties). Run `./gradlew -Pdebuggable=true :app:assembleFullDebug`.
+
+[SDK reference](docs/SDK_REFERENCE.md) · [Developer guide](docs/EXTENSION_DEVELOPMENT_GUIDE.md) · [Security](docs/SECURITY_MODEL.md) · [Tests](docs/TEST_REPORT.md) · [Limitations](docs/KNOWN_LIMITATIONS.md)
+
+## Upstream NuvioTV
+
 <div align="center">
 
   <img src="assets/brand/app_logo_wordmark.png" alt="Nuvio" width="300" />

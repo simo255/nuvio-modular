@@ -1,0 +1,54 @@
+{
+  "indexVersion": 1,
+  "name": "Nuvio Modular Examples",
+  "extensions": [
+    {
+      "id": "reference.calendar",
+      "name": "Holiday Calendar",
+      "description": "Browse upcoming public holidays and cache results for offline use.",
+      "category": "Productivity",
+      "author": "Nuvio Modular Examples",
+      "manifestUrl": "https://raw.githubusercontent.com/simo255/nuvio-modular/main/reference-extensions/calendar/manifest.json"
+    },
+    {
+      "id": "reference.hello-nuvio",
+      "name": "Hello Nuvio",
+      "description": "Counter, navigation, activation and profile-scoped storage.",
+      "category": "Utilities",
+      "author": "Nuvio Modular Examples",
+      "manifestUrl": "https://raw.githubusercontent.com/simo255/nuvio-modular/main/reference-extensions/hello-nuvio/manifest.json"
+    },
+    {
+      "id": "reference.home-customizer",
+      "name": "Home Customizer",
+      "description": "Add a home shortcut to a customizable extension screen.",
+      "category": "Utilities",
+      "author": "Nuvio Modular Examples",
+      "manifestUrl": "https://raw.githubusercontent.com/simo255/nuvio-modular/main/reference-extensions/home-customizer/manifest.json"
+    },
+    {
+      "id": "reference.iptv",
+      "name": "Live TV",
+      "description": "Browse a private playlist by group, check the TV guide, save favorites and switch channels in the player.",
+      "category": "Live TV",
+      "author": "Nuvio Modular Examples",
+      "manifestUrl": "https://raw.githubusercontent.com/simo255/nuvio-modular/main/reference-extensions/iptv/manifest.json"
+    },
+    {
+      "id": "reference.music-radio",
+      "name": "Music and Radio",
+      "description": "Play a public-domain recording through the native audio player.",
+      "category": "Music",
+      "author": "Nuvio Modular Examples",
+      "manifestUrl": "https://raw.githubusercontent.com/simo255/nuvio-modular/main/reference-extensions/music-radio/manifest.json"
+    },
+    {
+      "id": "reference.stream-manager",
+      "name": "Stream Manager",
+      "description": "Sort a local collection of public sample streams by resolution and play a selection.",
+      "category": "Video",
+      "author": "Nuvio Modular Examples",
+      "manifestUrl": "https://raw.githubusercontent.com/simo255/nuvio-modular/main/reference-extensions/stream-manager/manifest.json"
+    }
+  ]
+}

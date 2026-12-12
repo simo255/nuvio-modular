@@ -2,7 +2,7 @@ name: Nuvio Modular upstream check
 
 on:
   pull_request:
-    branches: [modular/extensions]
+    branches: [main, modular/extensions]
   workflow_dispatch:
 
 permissions:
