@@ -1178,7 +1178,9 @@ open class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    val modularHost = if (BuildConfig.FEATURE_MODULAR_EXTENSIONS) extensionHost.get() else null
+                    val modularHost = if (BuildConfig.FEATURE_MODULAR_EXTENSIONS && android.os.Build.VERSION.SDK_INT >= 26) {
+                        extensionHost.get()
+                    } else null
                     val modularDrawerItems = if (modularHost != null) {
                         val modularState by modularHost.registry.state.collectAsState()
                         LaunchedEffect(modularHost) {
@@ -1745,7 +1747,7 @@ private fun LegacySidebarScaffold(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .fillMaxWidth()
-                                .then(if (BuildConfig.FEATURE_MODULAR_EXTENSIONS) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                                .then(if (LocalExtensionHost.current != null) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                         ) {
                             Spacer(modifier = Modifier.height(30.dp))
                             if (showProfileSelector && activeProfileName.isNotEmpty()) {

@@ -221,7 +221,7 @@ private fun PlaybackNavHost(
             }
         }
     ) {
-        if (BuildConfig.FEATURE_MODULAR_EXTENSIONS) {
+        if (BuildConfig.FEATURE_MODULAR_EXTENSIONS && android.os.Build.VERSION.SDK_INT >= 26) {
             rootComposable(EXTENSIONS_ROUTE) {
                 ExtensionManagerScreen { id, screen -> navController.navigate(extensionRoute(id, screen)) }
             }

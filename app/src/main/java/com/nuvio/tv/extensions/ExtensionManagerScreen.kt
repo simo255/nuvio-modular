@@ -112,11 +112,11 @@ internal fun ExtensionManagerScreen(open: (String, String) -> Unit) {
             }
         }
 
-    val importLocal = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null && BuildConfig.IS_DEBUG_BUILD && primary) {
+    fun reviewLocal(openStream: () -> java.io.InputStream?) {
+        if (BuildConfig.IS_DEBUG_BUILD && primary) {
             runOperation("Could not import the development package.") {
                 val pkg = withContext(Dispatchers.IO) {
-                    checkNotNull(context.contentResolver.openInputStream(uri)).use { input ->
+                    checkNotNull(openStream()).use { input ->
                         val output = ByteArrayOutputStream()
                         val chunk = ByteArray(8192)
                         while (true) {
@@ -132,6 +132,10 @@ internal fun ExtensionManagerScreen(open: (String, String) -> Unit) {
                 action = PendingApproval(pkg, host.registry.state.value.extensions[pkg.manifest.id]?.current)
             }
         }
+    }
+
+    val importLocal = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) reviewLocal { context.contentResolver.openInputStream(uri) }
     }
 
     LaunchedEffect(Unit) {
@@ -200,6 +204,10 @@ internal fun ExtensionManagerScreen(open: (String, String) -> Unit) {
                     },
                     enabled = !busy
                 ) { Text("Import development package") }
+                if (!marketplace && BuildConfig.IS_DEBUG_BUILD && BuildConfig.DEBUG) Button(
+                    onClick = { reviewLocal { context.cacheDir.resolve("extension.nuvio.json").inputStream() } },
+                    enabled = !busy
+                ) { Text("Review package from ADB") }
             }
         }
         if (marketplace) {

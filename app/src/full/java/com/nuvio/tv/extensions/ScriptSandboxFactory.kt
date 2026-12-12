@@ -65,7 +65,18 @@ private object Api26Sandbox {
                 setMaxHeapSizeBytes(24L * 1024 * 1024)
                 setMaxEvaluationReturnSizeBytes(256 * 1024)
             })
-            return AndroidScriptSandbox(sandbox, isolate)
+            val runtime = AndroidScriptSandbox(sandbox, isolate)
+            // WebView exposes its own android namespace for named data and messaging.
+            // Nuvio uses neither. Fail closed before evaluating any package code.
+            withTimeout(5_000) {
+                check(runtime.evaluate("""
+                    Object.defineProperty(globalThis, "android", {
+                        value: undefined, configurable: false, writable: false
+                    });
+                    typeof android
+                """.trimIndent()) == "undefined")
+            }
+            return runtime
         } catch (failure: Exception) {
             sandbox.close()
             throw failure

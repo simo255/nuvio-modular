@@ -18,6 +18,15 @@ In a Full debug APK, the primary profile can select **Extensions → Import deve
 node extension-developer-tools/extension.mjs local . > my-extension.nuvio.json
 ```
 
+On TVs without a document picker, build Full debug with `-Pdebuggable=true`. With the test TV selected in ADB, run the following from a POSIX shell or cmd.exe, using the default debug application ID.
+
+```sh
+adb shell run-as com.nuviodebug.com mkdir -p cache
+adb shell -T run-as com.nuviodebug.com tee cache/extension.nuvio.json < my-extension.nuvio.json > /dev/null
+```
+
+In cmd.exe use `NUL` instead of `/dev/null`. Select **Extensions → Installed → Review package from ADB**. Check the publisher, permissions and version before approving. The file is in the app's private cache and can be evicted. Staging never enables or installs an extension by itself.
+
 For installation over GitHub, commit the remote package yourself and enter the GitHub repository root or raw manifest URL in **Extensions → Installed**. Review the source, publisher key and permission origins when approving. Use **Check for update** after publishing a new version. Record breaking capabilities as a new API contract and use capability discovery to migrate older installations.
 
 For bridge failures, use Logcat tag `NuvioExtensions`, check the manifest relationship constraints, and inspect the permission and origin list. The local tests simulate the capability replies. Real storage, network, navigation and playback require the APK and a compatible sandbox.

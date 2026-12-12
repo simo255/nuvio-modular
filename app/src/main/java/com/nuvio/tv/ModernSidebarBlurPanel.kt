@@ -2,6 +2,7 @@ package com.nuvio.tv
 
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import com.nuvio.tv.extensions.LocalExtensionHost
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -198,7 +199,7 @@ internal fun ModernSidebarBlurPanel(
         ) {
             Column(
                 modifier = Modifier.offset(y = (-12).dp)
-                    .then(if (BuildConfig.FEATURE_MODULAR_EXTENSIONS) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+                    .then(if (LocalExtensionHost.current != null) Modifier.verticalScroll(rememberScrollState()) else Modifier),
                 verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm - NuvioTheme.spacing.xxs)
             ) {
                 drawerItems.forEachIndexed { index, item ->

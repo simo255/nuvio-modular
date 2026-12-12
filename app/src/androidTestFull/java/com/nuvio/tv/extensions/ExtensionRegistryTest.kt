@@ -5,19 +5,29 @@ import android.content.ContextWrapper
 import androidx.test.platform.app.InstrumentationRegistry
 import com.nuvio.extensions.API_VERSION
 import com.nuvio.extensions.Contributions
+import com.nuvio.extensions.ExtensionNetwork
 import com.nuvio.extensions.ExtensionPackage
 import com.nuvio.extensions.Manifest
 import com.nuvio.extensions.Origins
 import com.nuvio.extensions.ScreenContribution
+import com.nuvio.extensions.ScreenNode
+import com.nuvio.extensions.extensionJson
+import com.nuvio.extensions.readLocalPackage
 import com.nuvio.extensions.sha256
+import com.nuvio.extensions.validateScreen
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
+import java.util.Base64
 import java.util.UUID
 
 class ExtensionRegistryTest {
@@ -76,6 +86,58 @@ class ExtensionRegistryTest {
             assertNull(reopened.storage(checkNotNull(reopened.active(id, 2)), "key", null, false))
             reopened.uninstall(id, 1, initial)
             assertFalse(id in reopened.state.value.extensions)
+        } finally {
+            testRoot.deleteRecursively()
+        }
+    }
+
+    @Test fun independentlyPackagedScriptCanRenderAndPersistAnAction() = runBlocking {
+        assumeTrue(ScriptSandboxFactory.supported())
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        val testRoot = File(app.cacheDir, "extension-session-${UUID.randomUUID()}")
+        val context = object : ContextWrapper(app) {
+            override fun getNoBackupFilesDir(): File = testRoot
+        }
+        val script = """
+            nuvio.extension.onActivate(async () => {
+                nuvio.state.set("count", Number(await nuvio.storage.get("count") || "0"));
+            });
+            nuvio.ui.registerScreen("home", () => ({
+                type: "screen", children: [
+                    { type: "text", text: "Count " + nuvio.state.get("count") },
+                    { type: "button", id: "plus", text: "Add", action: { type: "event", target: "add" } }
+                ]
+            }));
+            nuvio.events.on("add", async () => {
+                const value = nuvio.state.get("count") + 1;
+                await nuvio.storage.set("count", String(value));
+                nuvio.state.set("count", value);
+            });
+        """.trimIndent().encodeToByteArray()
+        val manifest = packageVersion("1.0.0").manifest.copy(sha256 = sha256(script))
+        val encoder = Base64.getEncoder()
+        val pkg = readLocalPackage(buildJsonObject {
+            put("manifest", encoder.encodeToString(extensionJson.encodeToString(Manifest.serializer(), manifest).encodeToByteArray()))
+            put("bundle", encoder.encodeToString(script))
+        }.toString().encodeToByteArray())
+        try {
+            val registry = ExtensionRegistry(context)
+            registry.install(pkg, 1, null)
+            val access = checkNotNull(registry.active(manifest.id, 1))
+            val sandbox = ScriptSandboxFactory.open(app)
+            ExtensionSession(sandbox, access, registry, ExtensionNetwork(),
+                authorized = { registry.active(manifest.id, 1) == access },
+                onMedia = { error("Unexpected playback request") }, onMessage = {}
+            ).use { runtime ->
+                runtime.start(app)
+                suspend fun screen(): ScreenNode = validateScreen(
+                    extensionJson.decodeFromJsonElement(runtime.dispatch("render", "home")), setOf("home")
+                )
+                assertEquals("Count 0", screen().children.first().text)
+                runtime.dispatch("event", "add")
+                assertEquals("Count 1", screen().children.first().text)
+                assertEquals("1", registry.storage(access, "count", null, false))
+            }
         } finally {
             testRoot.deleteRecursively()
         }
